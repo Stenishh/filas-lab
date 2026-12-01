@@ -2,9 +2,16 @@ const assert=require('node:assert/strict');
 const {locate}=require('./dist/question-guide');
 let checks=0;
 const cases=[
+ ['chegada de 1 a cada 4 min','MM1K','tmc','0,25000 por minuto'],
+ ['chegadas a cada 4 min','MM1K','tmc','Tempo médio entre chegadas'],
+ ['apenas 3 carros podem ficar em espera','MM1K','cap','K = 3 + 1 = 4'],
+ ['apenas apenas 3 carros podem ficar em espera','MM1K','cap','K = 3 + 1 = 4'],
+ ['apenas 3 aviões podem permanecer em espera','MMsK','cap','Identifique quantos servidores'],
+ ['na ordem de chegada, em um tempo médio de atendimento igual a 0,25 min','MM1K','tms','Tempo médio de atendimento'],
+ ['na ordem de chegada','MM1K','model-title','não há campo'],
  ['probablidade de 10 clietes no sitema','MM1','query-n','Número de clientes'],
  ['um carro agurde sua vez na fila no max 0.8','MM1','Wq','0.8'],
- ['tempo medio de atendimeto','MM1','mu','Taxa de atendimento'],
+ ['tempo medio de atendimeto','MM1','tms','Taxa de atendimento'],
  ['taxa de ocupacaoo 80%','MM1','rho','80'],
  ['um carro aguarde sua vez na fila no máximo 0.8','MM1','Wq','O limite aceitável é 0.8.'],
  ['um carro aguarde sua vez na fila no máximo 0.8','MM1','Wq','não informa a unidade'],
@@ -30,8 +37,8 @@ const cases=[
  ['p0=20%','MM1','p0','20'],
  ['lambda','MM1','lambda','Taxa de chegada'],
  ['mu','MM1','mu','Taxa de atendimento'],
- ['tmc','MM1','lambda','entre chegadas'],
- ['tms','MM1','mu','atendimento'],
+ ['tmc','MM1','tmc','entre chegadas'],
+ ['tms','MM1','tms','atendimento'],
  ['s','MMs','s','servidores'],
  ['K','MM1K','cap','Capacidade'],
  ['N','MM1N','cap','População'],
@@ -102,6 +109,42 @@ const goalData=require('./dist/statement-data').extract(goalText,'MM1');
 const typoData=require('./dist/statement-data').extract('Descaregar cinco caminhoes por hora em media.','MM1');
 assert.ok(typoData.suggestions.some(c=>c.field==='mu'&&c.value===5));checks++;
 const normalize=require('./dist/statement-text').normalize;
+for(const phrase of ['atende 4 clientes/hr','atende 4 clientes por cada hora','em média atende quatro clientes por hora']){
+ const data=require('./dist/statement-data').extract(phrase,'MM1','hora',true);
+ assert.ok(data.suggestions.some(c=>c.field==='mu'&&c.value===4&&c.unit==='hora'));checks++;
+}
+for(const phrase of ['o atendimento leva em média 15 mins','o atendimento demora em média 15 min','o atendimento gasta em média 15 minutos']){
+ const data=require('./dist/statement-data').extract(phrase,'MM1','hora',true);
+ assert.ok(data.suggestions.some(c=>c.field==='mu'&&Math.abs(c.value-1/15)<1e-10&&c.unit==='minuto'));checks++;
+}
+const equipmentData=require('./dist/statement-data').extract('O laboratório possui dois equipamentos. Comporta um máximo de 5 pacientes.','MMsK');
+assert.ok(equipmentData.suggestions.some(c=>c.field==='s'&&c.value===2));
+assert.ok(equipmentData.suggestions.some(c=>c.field==='cap'&&c.value===5));checks+=2;
+for(const phrase of ['descarrega 4 carros por hora media','descarrega quatro caminhões por hora em média','em média atende 4 pacientes/h','atende 4 clientes por hora','processa 4 tarefas/h','repara 4 carros por hora','lava 4 carros/h','descarega 4 carros por hora media']){
+ for(const model of ['MM1','MMsK']){
+  assert.ok(locate(phrase,model).some(c=>c.target==='mu'));checks++;
+  const data=require('./dist/statement-data').extract(phrase,model,'minuto',true);
+  const c=data.suggestions.find(c=>c.field==='mu');assert.ok(c,phrase);assert.equal(c.value,4);assert.equal(c.unit,'hora');checks+=3;
+ }
+}
+for(const phrase of ['chegada de 1 a cada 4 min','chegadas a cada 4 min','1 a cada 4 min','um cliente a cada 4 minutos','chega um cliente a cada 4 minutos','chegada em média de um a cada 4 min','intervalo entre chegadas de 4 min','tempo entre chegadas igual a 4 min']){
+ assert.ok(locate(phrase,'MM1K').some(c=>c.target==='tmc'));checks++;
+ const data=require('./dist/statement-data').extract(phrase,'MM1K','hora',true);
+ const arrival=data.suggestions.find(c=>c.field==='lambda');assert.equal(arrival.value,.25);assert.equal(arrival.unit,'minuto');checks+=2;
+}
+const airportText='Os aviões requisitam permissão para aterrissar em um aeroporto de pista única a uma média de um a cada 4 minutos; a distribuição das requisições se aproxima da distribuição de Poisson. Os aviões recebem permissão em uma base de primeiro a chegar, primeiro a ser atendido, sendo que aqueles que não têm condições de pouso imediato devido a congestionamento de tráfego aéreo são colocados em espera, mas por restrições do espaço aéreo da cidade, apenas 3 aviões podem permanecer em espera. O tempo requerido para pousar um avião varia com a experiência do piloto e é exponencialmente distribuído com média de 3 minutos. Determine';
+for(const model of ['MM1K','MMsK']){
+ const data=require('./dist/statement-data').extract(airportText,model,'hora',true);
+ for(const [field,value] of [['s',1],['lambda',.25],['mu',1/3],['cap',4]]){const c=data.suggestions.find(c=>c.field===field);assert.ok(c,JSON.stringify(data));assert.ok(Math.abs(c.value-value)<1e-9);if(['lambda','mu'].includes(field))assert.equal(c.unit,'minuto');checks++;}
+}
+assert.deepEqual(require('./dist/statement-data').recommend(airportText,'MM1K').models.map(c=>c.key),['MM1K']);checks++;
+const minuteService=require('./dist/statement-data').extract('Tempo médio de atendimento igual a 0,25 min','MM1K','hora',true).suggestions.find(c=>c.field==='mu');
+assert.equal(minuteService.value,4);assert.equal(minuteService.unit,'minuto');assert.ok(minuteService.explanation.includes('4 por minuto'));checks+=3;
+for(const phrase of ['na ordem de chegada, em um tempo médio de atendimento igual a 0,25 min','O atendimento é prestado por um único servidor, na ordem de chegada, em um tempo com média igual a 0,25 minutos.']){
+ const data=require('./dist/statement-data').extract(phrase,'MM1K','minuto');
+ assert.ok(data.suggestions.some(c=>c.field==='mu'&&c.value===4));
+ assert.ok(!data.suggestions.some(c=>c.field==='lambda'));checks+=2;
+}
 for(const phrase of ['probabilidade do sistema ter mais que dois clientes no sistema','A probabilidade de ter mais do que dois clientes no sistema','probabilidade de mais de 2 clientes no sistema']){
  const item=locate(phrase,'MM1').find(c=>c.target==='count-limit');
  assert.deepEqual(item.fields,{'count-scope':'system','count-relation':'gt','count-limit':'2'});checks++;

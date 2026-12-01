@@ -46,6 +46,6 @@ for(const test of cases)for(const unit of ['hora','minuto']){
  // Whole-system totals remain physical means, independently of the slide display convention.
  const base=engine.calculate({model:test.s===1?'MM1':'MMs',s:test.s,lambda:test.rates.reduce((a,b)=>a+b,0)/scale,mu:test.mu/scale});
  const totals=elements.output.innerHTML.split('<section class="priority-results"')[0];
- for(const key of ['L','Lq','W','Wq']){assert.ok(totals.includes('<strong>'+base[key].toLocaleString('pt-BR',{maximumFractionDigits:5})+'</strong>'));checks++;}
+ for(const key of ['L','Lq','W','Wq']){assert.ok(totals.includes('<strong>'+base[key].toLocaleString('pt-BR',{minimumFractionDigits:5,maximumFractionDigits:5})+'</strong>'));checks++;}
 }
 console.log(`${checks} verificações dos slides passaram: ${fixtures.length} cenários básicos e 10 apresentações de prioridades (horas/minutos).`);

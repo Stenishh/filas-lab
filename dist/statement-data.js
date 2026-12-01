@@ -8,7 +8,7 @@
  const amount=s=>{if(words[s]!==undefined)return words[s];const parts=s.replace(/\s/g,'').replace(/,/g,'.').split('/').map(Number);return parts.length===2?parts[0]/parts[1]:parts[0];};
  const unit=s=>s==='s'||s.startsWith('segundo')?'segundo':s==='min'||s.startsWith('minuto')?'minuto':s==='h'||s.startsWith('hora')?'hora':s.startsWith('dia')?'dia':'mes';
  const format=n=>n.toLocaleString('pt-BR',{maximumSignificantDigits:10});
- function extract(text,model,outputUnit='hora'){
+ function extract(text,model,outputUnit='hora',preserveInputUnits=false){
   const q=norm(text),suggestions=[],warnings=[],candidates=new Map();
   outputUnit=seconds[outputUnit]?outputUnit:'hora';
   const shortText=q.replace(/[.!?]+$/,'').trim();
@@ -27,11 +27,17 @@
    candidates.get(field).push({field,value,unit:u,explanation,source});
   };
   const matches=(pattern,fn)=>{for(const m of q.matchAll(new RegExp(pattern,'g')))fn(m);};
-  const rate=(field,value,u,source,explanation)=>add(field,value*seconds[outputUnit]/seconds[u],outputUnit,explanation||`${format(value)} por ${u} = ${format(value*seconds[outputUnit]/seconds[u])} por ${outputUnit}.`,source);
+  const rate=(field,value,u,source,explanation)=>{
+   const targetUnit=preserveInputUnits?u:outputUnit;
+   add(field,value*seconds[targetUnit]/seconds[u],targetUnit,explanation||`${format(value)} por ${u}${targetUnit===u?'':` = ${format(value*seconds[targetUnit]/seconds[u])} por ${targetUnit}`}.`,source);
+  };
   const waitGoal=q.match(new RegExp('(?:(?:aceitavel|deseja|pretende|meta)[^.;!?]{0,150})?(?:aguard|esper)[^.;!?]{0,100}(?:no maximo|maximo|ate)\\s*('+numeric+')\\s*'+unitPattern));
   if(waitGoal)warnings.push('Meta de espera: '+format(amount(waitGoal[1]))+' '+unit(waitGoal[2])+'. Se o exercício limita a espera MÉDIA, use esse valor em Espera média na fila · Wq para calcular o cenário no limite. Se pede a chance de exceder esse tempo, use o campo Tempo em Probabilidades de exceder um limite. Uma média não garante um máximo para cada cliente.');
-  const inverse=(field,value,u,source)=>{if(value<=0)return;rate(field,1/value,u,source,`Tempo médio de ${format(value)} ${u}${value===1?'':'s'}: ${field==='lambda'?'λ':'μ'} = 1/tempo = ${format(seconds[outputUnit]/(value*seconds[u]))} por ${outputUnit}.`);};
+  const inverse=(field,value,u,source)=>{if(value<=0)return;const targetUnit=preserveInputUnits?u:outputUnit;rate(field,1/value,u,source,`Tempo médio de ${format(value)} ${u}${value===1?'':'s'}: ${field==='lambda'?'λ':'μ'} = 1/tempo = ${format(seconds[targetUnit]/(value*seconds[u]))} por ${targetUnit}.`);};
   // Structural quantities are accepted only with explicit system nouns, never from a probability threshold.
+  matches('(?:pista unica|uma unica pista|unica pista)',m=>add('s',1,null,'Uma pista única atende um avião por vez: s = 1.',m[0]));
+  matches('(?:um unico|uma unica|unico|unica)\\s+(?:servidor|atendente|caixa|medico|tecnico|equipamento|maquina|canal|pista)',m=>add('s',1,null,'Um recurso de atendimento: s = 1.',m[0]));
+  matches('('+numeric+')\\s+(?:equipamentos?|guiches?|equipes?)(?![a-z])',m=>{if(!/mais\s*$|adicion/.test(q.slice(Math.max(0,m.index-20),m.index)))add('s',amount(m[1]),null,'Quantidade de recursos de atendimento. Confira se trabalham em paralelo.',m[0]);});
   matches('('+numeric+')\\s+(?:servidor(?:es)?|atendentes?|caixas?|barbeiros?|medicos?|tecnicos?|pistas?|terminais?|(?:canal|canais))(?![a-z])',m=>{if(!/\bmais\b|adicion/.test(q.slice(Math.max(0,m.index-20),m.index)))add('s',amount(m[1]),null,`${m[0]} → número de servidores s = ${format(amount(m[1]))}.`,m[0]);});
   matches('(?:\\bs|numero de servidores|numero de canais)\\s*(?:=|:|igual a)\\s*('+numeric+')',m=>add('s',amount(m[1]),null,'Quantidade explícita de servidores.',m[0]));
   if(!model||!model.includes('s')&&model!=='PRIORITY'){
@@ -55,11 +61,23 @@
   if(shortRate&&!finiteSource){rate('lambda',amount(shortRate[1]),unit(shortRate[2]),shortRate[0],'Se este trecho descreve as chegadas, informe λ = '+format(amount(shortRate[1])*seconds[outputUnit]/seconds[unit(shortRate[2])])+' por '+outputUnit+'.');warnings.push('Confirme que essa taxa descreve chegadas. Se for capacidade de atendimento, ela pertence a μ por servidor.');}
   const shortService=shortText.match(new RegExp('^(?:(?:tempo (?:medio )?de )?atendimento|servico|reparo)\\s*(?:de|:|=|em)?\\s*('+numeric+')\\s*'+unitPattern+'$'));
   if(shortService)inverse('mu',amount(shortService[1]),unit(shortService[2]),shortService[0]);
+  const serviceRateFragment=shortText.match(new RegExp('^(?:em media\\s+)?(?:descarrega(?:r|m)?|atende(?:r|m)?|atendimento|processa(?:r|m)?|repara(?:r|m)?|conserta(?:r|m)?|lava(?:r|m)?|pousa(?:r|m)?|servico)\\s*(?:em media|media de|de|:|=)?\\s*('+numeric+')\\s*(?:clientes?|pacientes?|pessoas?|caminhoes|carros?|avioes|chamadas?|tarefas?|atendimentos?)?\\s*(?:por|/)\\s*'+unitPattern+'(?:\\s*(?:em media|media|por servidor|por canal|por equipe))?$'));
+  if(serviceRateFragment){
+   rate('mu',amount(serviceRateFragment[1]),unit(serviceRateFragment[2]),serviceRateFragment[0],'Taxa de atendimento: '+format(amount(serviceRateFragment[1]))+' por '+unit(serviceRateFragment[2])+'. Confira que a taxa é de um servidor, canal ou equipe.');
+   if(model?.includes('s')||model==='PRIORITY')warnings.push('O trecho curto foi interpretado como atendimento por servidor. Se a taxa for o total de vários servidores, não use esse valor diretamente em μ.');
+  }
   // Process one sentence/clause at a time to keep arrival, service and questions separate.
+  const arrivalFragment=shortText.match(new RegExp('^(?:(?:chegadas?|chegam|chega|chegando)(?:\\s+(?:em media|de|a uma media de))?\\s+)?(?:('+numeric+')\\s*(?:clientes?|pessoas?|caminhoes|carros?|avioes|pacientes?)?\\s+)?(?:a cada|por intervalo de)\\s*('+numeric+')\\s*'+unitPattern+'$'));
+  if(arrivalFragment&&!finiteSource){
+   const count=arrivalFragment[1]?amount(arrivalFragment[1]):1;
+   rate('lambda',count/amount(arrivalFragment[2]),unit(arrivalFragment[3]),arrivalFragment[0]);
+  }
+  const arrivalGap=shortText.match(new RegExp('^(?:intervalo (?:medio )?entre chegadas|tempo (?:medio )?entre chegadas|chegadas? (?:a cada|de (?:uma?|1) a cada))\\s*(?:de|igual a|=|:)?\\s*('+numeric+')\\s*'+unitPattern+'$'));
+  if(arrivalGap&&!finiteSource)inverse('lambda',amount(arrivalGap[1]),unit(arrivalGap[2]),arrivalGap[0]);
   const clauses=q.split(/(?<!\d)[.;!?]|[.;!?](?!\d)|\n/).filter(Boolean);
   for(const clause of clauses){
    if(/qual|calcule|determine|probabilidade|deseja saber|quanto tempo.*esper|aguard.*no maximo|esper.*no maximo/.test(clause))continue;
-   const arrival=/chega|chegam|chegadas|interchegada|entre chegadas|quebr|falha|em funcionamento|antes de quebrar|opera.*antes/.test(clause);
+   const arrival=/chega|chegam|chegadas|requisit|solicit.*permissao|interchegada|entre chegadas|quebr|falha|em funcionamento|antes de quebrar|opera.*antes/.test(clause.replace(/(?:na |por )?ordem de chegada|primeiro a chegar,? primeiro a ser atendido/g,''));
    const service=/atend|servic|repar|consert|descarreg|processar|processamento|pousar|lavar|servir|barbeiro.*(?:gasta|leva)|(?:gasta|leva).*cliente/.test(clause)&&!/espera|aguard|permanencia|tempo.*no sistema/.test(clause);
    if(arrival&&!service){
     const sourceOK=!finiteSource||/cada maquina|por maquina|uma maquina|quebr|falha|operacao|funcionamento/.test(clause);
@@ -81,7 +99,7 @@
   function matchesOn(sentence,pattern,fn){for(const m of sentence.matchAll(new RegExp(pattern,'g')))fn(m);}
   if(model&&model.endsWith('K')){
    matches('(?:\\bk|capacidade(?: total| limitada)?(?: do sistema)?)\\s*(?:=|:|de|igual a)\\s*('+numeric+')',m=>add('cap',amount(m[1]),null,'K é o total de clientes no sistema, incluindo os que estão em atendimento.',m[0]));
-   matches('(?:comporta|acomoda|comportar|acomodar)\\s*(?:um maximo de|no maximo|ate)?\\s*('+numeric+')\\s*(?:clientes?|pacientes?|pessoas?|carros?)(?!\\s*(?:na fila|em espera))',m=>{if(!/espera/.test(q.slice(m.index,m.index+m[0].length+20)))add('cap',amount(m[1]),null,'Capacidade total informada no enunciado.',m[0]);});
+   matches('(?:comporta|acomoda|comportar|acomodar)\\s*(?:um maximo de|no maximo|maximo de|ate)?\\s*('+numeric+')\\s*(?:clientes?|pacientes?|pessoas?|carros?)(?!\\s*(?:na fila|em espera))',m=>{if(!/espera/.test(q.slice(m.index,m.index+m[0].length+20)))add('cap',amount(m[1]),null,'Capacidade total informada no enunciado.',m[0]);});
    const wait=q.match(new RegExp('(?:apenas|maximo de|acomoda|acomodar|comporta|comportar)\\s*('+numeric+')\\s*(?:clientes?|pacientes?|pessoas?|carros?|avioes|caminhoes|ligacoes)\\s*(?:podem (?:permanecer|ficar)\\s*)?(?:em espera|esperando|na fila)'));
    if(wait){const servers=candidates.get('s')||[],distinct=[...new Set(servers.map(x=>x.value))];const s=model==='MM1K'?1:distinct.length===1?distinct[0]:null;if(s)add('cap',amount(wait[1])+s,null,`K = ${format(amount(wait[1]))} posições de espera + ${s} em atendimento = ${format(amount(wait[1])+s)}.`,wait[0]);else warnings.push('O texto informa posições de espera. Para obter K total, some o número de servidores; ainda não identifiquei s com segurança.');}
   }

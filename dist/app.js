@@ -8,7 +8,7 @@ const fields={
  cv:['Coeficiente de variação','CV = σ/E(ts)','number'],sd:['Desvio padrão do atendimento','σ','time'],variance:['Variância do atendimento','σ²','squared'],second:['Segundo momento do atendimento','E[ts²]','squared']};
 let model=null,timer,epoch=0,observed={},last=null;
 const unitName=()=> $('unit').value==='mes'?'mês':$('unit').value;
-const f=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:5}),pct=n=>(n*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%',time=n=>f(n)+' '+($('unit').value==='mes'?(Math.abs(n-1)<1e-8?'mês':'meses'):unitName()+(Math.abs(n-1)<1e-8?'':'s'));
+const f=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:5,maximumFractionDigits:5}),pct=n=>(n*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%',time=n=>f(n)+' '+($('unit').value==='mes'?(Math.abs(n-1)<1e-8?'mês':'meses'):unitName()+(Math.abs(n-1)<1e-8?'':'s'));
 const options=selected=>Object.keys(units).map(u=>`<option value="${u}" ${u===selected?'selected':''}>${u==='mes'?'Mês (30 dias)':u[0].toUpperCase()+u.slice(1)}</option>`).join('');
 function field(key){const [label,symbol,type]=fields[key];const unit=['time','rate','squared'].includes(type)?`<label class="sr" for="${key}-unit">Unidade de ${label}</label><select id="${key}-unit" data-unit="${key}" aria-label="Unidade de ${label}">${options('hora')}</select>`:`<span class="field-suffix">${type==='percent'?'%':type==='count'?'clientes':'sem unidade'}</span>`;return `<div class="data-field"><label for="${key}">${label}<small>${symbol}</small></label><div class="value-unit"><input id="${key}" data-key="${key}" inputmode="decimal" autocomplete="off" placeholder="Não informado">${unit}</div>${type==='rate'?'<span class="unit-hint">clientes por unidade de tempo</span>':type==='squared'?'<span class="unit-hint">unidade de tempo ao quadrado</span>':''}</div>`;}
 function buildFields(){
@@ -25,7 +25,7 @@ function route(){
  clearTimeout(timer);epoch++;const key=decodeURIComponent(location.hash.replace(/^#\/?/,''));const chosen=models.find(x=>key==='modelo/'+x[0]);
  $('choose-page').hidden=!!chosen;$('calculator-page').hidden=!chosen;$('example').hidden=!chosen;$('print').hidden=!chosen;
  if(!chosen){model=null;document.title='Teoria das Filas — Escolha o modelo';return;}
- if(model!==chosen[0]){model=chosen[0];$('form').reset();buildFields();$('s-wrap').hidden=!(model.includes('s')||model==='PRIORITY');$('cap-wrap').hidden=!/[KN]$/.test(model);$('cap-label').textContent=model.endsWith('N')?'População finita · N':'Capacidade total · K';$('source-note').hidden=!model.endsWith('N');$('variability').hidden=model!=='MG1';}
+ if(model!==chosen[0]){model=chosen[0];$('form').reset();buildFields();$('s-wrap').hidden=!(model.includes('s')||model==='PRIORITY');$('cap-wrap').hidden=!/[KN]$/.test(model);$('capacity-tips').hidden=!model.endsWith('K');$('cap-label').textContent=model.endsWith('N')?'População finita · N':'Capacidade total · K';$('source-note').hidden=!model.endsWith('N');$('variability').hidden=model!=='MG1';}
  $('model-title').textContent=chosen[1];$('description').textContent=chosen[2];document.title=chosen[1]+' — Teoria das Filas';resetResults();$('model-title').focus({preventScroll:true});window.scrollTo(0,0);run();
 }
 function value(id){const raw=$(id).value.trim();if(raw==='')return undefined;const n=Number(raw.replace(',','.'));if(!Number.isFinite(n))throw Error('Preencha '+($(id).labels?.[0]?.textContent||id)+' com um número válido, usando vírgula ou ponto decimal.');return n;}
@@ -54,13 +54,14 @@ function run(){
  const solution=QueueSolver.solve(config,observed);last={solution,config};$('error').hidden=true;$('status').textContent=solution.kind==='complete'?'Cálculo completo':'Cálculo parcial';$('feedback').textContent=solution.kind==='complete'?'Os dados preenchidos foram suficientes para calcular o sistema.':solution.message;render(solution,config);
  }catch(e){last=null;$('output').innerHTML='';$('feedback').textContent='';$('status').textContent='Confira os dados';$('error').textContent=e.message;$('error').hidden=false;}
 }
+function timeEquivalents(n){return n===undefined?undefined:`${f(n*units[$('unit').value]/3600)} horas = ${f(n*units[$('unit').value]/60)} minutos`;}
 function metricGrid(items,label='Resultados'){
- return `<div class="main-measures" aria-label="${label}">${items.map(({symbol,label,value,unit,description})=>`<div class="main-measure"><div class="measure-label"><span>${symbol}</span>${label}</div><strong>${value}</strong><span class="measure-unit">${unit}</span>${description?`<small>${description}</small>`:''}</div>`).join('')}</div>`;
+ return `<div class="main-measures" aria-label="${label}">${items.map(({symbol,label,value,unit,description,decimal,equivalents})=>`<div class="main-measure"><div class="measure-label"><span>${symbol}</span>${label}</div><strong>${value}</strong><span class="measure-unit">${unit}</span>${decimal!==undefined?`<small>Decimal: ${decimal}</small>`:''}${equivalents!==undefined?`<small>${equivalents}</small>`:''}${description?`<small>${description}</small>`:''}</div>`).join('')}</div>`;
 }
 function measures(v,definitions,label='Resultados'){
  const items=definitions.filter(([key])=>v[key]!==undefined&&v[key]!==null).map(([key,label,symbol,type,description])=>{
   const n=v[key],unit=type==='percent'?'%':type==='time'?time(n).slice(f(n).length).trim():type==='rate'?'clientes /'+unitName():type==='squared'?unitName()+'²':type==='count'?'clientes':'sem unidade';
-  return {symbol,label,value:type==='percent'?pct(n).slice(0,-1):f(n),unit,description:description??(observed[key]!==undefined?'Informado':'Calculado')};
+  return {symbol,label,value:type==='percent'?pct(n).slice(0,-1):f(n),unit,decimal:type==='percent'?f(n):undefined,equivalents:type==='time'?timeEquivalents(n):undefined,description:description??(observed[key]!==undefined?'Informado':'Calculado')};
  });
  return items.length?metricGrid(items,label):'';
 }
@@ -68,7 +69,7 @@ function mainMeasures(v){
  const definitions=[['L','No sistema','Clientes no sistema'],['Lq','Na fila','Clientes aguardando'],['W','Tempo no sistema','Inclui espera e atendimento'],['Wq','Tempo na fila','Antes do atendimento']];
  return metricGrid(definitions.map(([key,label,description])=>{
   const n=v[key],pending=n===undefined;
-  return {symbol:key,label,value:pending?'—':f(n),unit:pending?'Aguardando dados':key.startsWith('W')?time(n).slice(f(n).length).trim():'clientes',description};
+  return {symbol:key,label,value:pending?'—':f(n),unit:pending?'Aguardando dados':key.startsWith('W')?time(n).slice(f(n).length).trim():'clientes',equivalents:key.startsWith('W')?timeEquivalents(n):undefined,description};
  }),'Medidas principais');
 }
 function render(solution,config){const v=solution.values,complete=solution.kind==='complete';
