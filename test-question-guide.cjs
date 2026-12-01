@@ -2,6 +2,13 @@ const assert=require('node:assert/strict');
 const {locate}=require('./dist/question-guide');
 let checks=0;
 const cases=[
+ ['uma fila e um canal','MM1','model-choices','não significa um servidor'],
+ ['uma fila e um canal','MM1','model-choices','s = 1'],
+ ['Uma fila e dois canais','MMs','s','s = 2'],
+ ['Taxa de ocupação do sistema','MMs','output','λ/(sμ)'],
+ ['Taxa de ocupação do sistema de 80%','MM1','rho','80% → 80'],
+ ['Calcule a taxa de ocupação do sistema com 2 canais','MMs','output','Sistema ocupado'],
+ ['Taxa de utilização','PRIORITY','output','taxas de cada classe'],
  ['Qual a probabilidade de haver 3 clientes no sistema?','MM1','query-n','Número de clientes no sistema · n'],
  ['Numero medio de maquinas em operacao','MM1N','output','N − L'],
  ['Qual a probabilidade de esperar mais de 12 minutos?','MM1','limit','P(Wq > t)'],

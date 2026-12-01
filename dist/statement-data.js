@@ -88,7 +88,7 @@
    matches('(?:possui|utiliza|mantem|atende|existem|ha)\\s*('+numeric+')\\s*(?:maquinas?|robos?|trens|motores?)',m=>add('cap',amount(m[1]),null,'População total de máquinas/fontes.',m[0]));
   }
   if(model!=='PRIORITY'){
-   matches('(?:ocupacao(?: do sistema| do servidor)?|ρ)\\s*(?:=|:|de|e de)?\\s*('+numeric+')\\s*%',m=>add('rho',amount(m[1]),null,'Ocupação informada em porcentagem; não é a taxa μ.',m[0]));
+   matches('(?:(?:taxa de )?(?:ocupacao|utilizacao)(?: do sistema| do servidor)?|ρ)\\s*(?:=|:|de|e de)?\\s*('+numeric+')\\s*%',m=>add('rho',amount(m[1]),null,'Ocupação informada em porcentagem; não é a taxa μ.',m[0]));
    matches('tempo medio (?:de espera|gasto|de permanencia)?\\s*(?:na fila|no sistema)\\s*(?:=|:|de|e de|igual a)?\\s*('+numeric+')\\s*'+unitPattern,m=>add(m[0].includes('na fila')?'Wq':'W',amount(m[1]),unit(m[2]),'Tempo médio conhecido, não é tempo de atendimento. Informe-o em “Informar medidas conhecidas da fila”.',m[0]));
   }
   if(model==='MG1'){
