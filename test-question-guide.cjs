@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {locate}=require('./dist/question-guide');
 let checks=0;
 const cases=[
- ['chegada de 1 a cada 4 min','MM1K','tmc','0,25000 por minuto'],
+ ['chegada de 1 a cada 4 min','MM1K','tmc','Tempo médio entre chegadas'],
  ['chegadas a cada 4 min','MM1K','tmc','Tempo médio entre chegadas'],
  ['apenas 3 carros podem ficar em espera','MM1K','cap','K = 3 + 1 = 4'],
  ['apenas apenas 3 carros podem ficar em espera','MM1K','cap','K = 3 + 1 = 4'],
@@ -109,6 +109,36 @@ const goalData=require('./dist/statement-data').extract(goalText,'MM1');
 const typoData=require('./dist/statement-data').extract('Descaregar cinco caminhoes por hora em media.','MM1');
 assert.ok(typoData.suggestions.some(c=>c.field==='mu'&&c.value===5));checks++;
 const normalize=require('./dist/statement-text').normalize;
+assert.ok(locate('tempo médio entre as exigências de atendimento é de 10 horas','MM1N').some(c=>c.target==='tmc'));
+assert.ok(!locate('tempo médio entre as exigências de atendimento é de 10 horas','MM1N').some(c=>c.target==='mu'||c.target==='tms'));checks+=2;
+assert.ok(locate('tempo de reparação das máquinas com média de 2 horas','MM1N').some(c=>c.target==='tms'));checks++;
+const machineInterval=require('./dist/statement-data').extract('Para cada máquina o tempo médio entre as exigências de atendimento é de 10 horas.','MM1N','hora',true);
+assert.ok(machineInterval.suggestions.some(c=>c.field==='lambda'&&c.value===.1));
+assert.ok(!machineInterval.suggestions.some(c=>c.field==='mu'));checks+=2;
+const questionCorpus=require('./fixtures/perguntas-listas.json');
+assert.ok(questionCorpus.length>=120);checks++;
+for(const item of questionCorpus){assert.ok(item.question.trim());assert.ok(!/\(W\d+=|\(P\(W/.test(item.question));assert.doesNotThrow(()=>locate(item.question,'MM1'));}checks++;
+for(const c of require('./fixtures/perguntas-materiais.json')){
+ const answers=locate(c.text,c.model);
+ if(c.target)assert.ok(answers.some(a=>a.target===c.target),c.source+JSON.stringify(answers));
+ if(c.symbol)assert.ok(answers.some(a=>a.symbol===c.symbol),c.source+JSON.stringify(answers));
+ if(c.symbols)for(const symbol of c.symbols)assert.ok(answers.some(a=>a.symbol===symbol),c.source+JSON.stringify(answers));
+ checks++;
+}
+const combinedTime=require('./dist/statement-data').extract('O tempo necessário para abastecer um trem é exponencial com média de 6 horas e 40 minutos.','MM1N','hora',true).suggestions.find(c=>c.field==='mu');
+assert.equal(combinedTime.unit,'minuto');assert.ok(Math.abs(combinedTime.value-1/400)<1e-12);checks+=2;
+for(const phrase of ['intervalo de chegada com media de 30 horas','intervalo de chegada com média igual a 30 horas','intervalo médio entre chegadas de 30 horas']){
+ assert.ok(locate(phrase,'MM1N').some(c=>c.target==='tmc'));checks++;
+ const data=require('./dist/statement-data').extract(phrase,'MM1N','hora',true);
+ assert.ok(data.suggestions.some(c=>c.field==='lambda'&&Math.abs(c.value-1/30)<1e-10));
+ assert.ok(data.warnings.some(w=>w.includes('por fonte/trem')));checks+=2;
+}
+const maintenanceText='Uma indústria metal mecânica instalou 3 máquinas (considerar população finita com N = 10) 3 anos atrás. Cada máquina tem uma distribuição exponencial de quebra, com um tempo médio entre quebras de 200 horas. Cada hora de máquina parada custa R$ 30,00 o que implica que a empresa mantém uma pessoa responsável pelo conserto das máquinas, que precisa, em média, de 10 horas para consertar uma delas. Essa pessoa custa R$ 10,00 por hora e pode ser realocada para desempenhar outras funções caso não esteja fazendo manutenção. Qual o custo diário das máquinas paradas e da mão de obra utilizada para consertá-las? Considerar que a empresa trabalhe um turno de 8 horas por dia.';
+for(const model of ['MM1N','MMsN']){
+ const data=require('./dist/statement-data').extract(maintenanceText,model,'hora',true);
+ for(const [field,value] of [['cap',10],['s',1],['lambda',.005],['mu',.1],['cost-down',30],['cost-labor',10],['shift-hours',8]]){assert.ok(data.suggestions.some(c=>c.field===field&&c.value===value),JSON.stringify(data));checks++;}
+}
+assert.deepEqual(require('./dist/statement-data').recommend(maintenanceText,'MM1N').models.map(c=>c.key),['MM1N']);checks++;
 for(const phrase of ['atende 4 clientes/hr','atende 4 clientes por cada hora','em média atende quatro clientes por hora']){
  const data=require('./dist/statement-data').extract(phrase,'MM1','hora',true);
  assert.ok(data.suggestions.some(c=>c.field==='mu'&&c.value===4&&c.unit==='hora'));checks++;

@@ -1,0 +1,486 @@
+[
+  {
+    "source": "MG1 e com prioridades - 1a",
+    "question": "Encontre as principais medidas de desempenho, L, Lq, W, Wq, para cada um dos seguintes valores de σ: 4, 3, 2, 1, 0."
+  },
+  {
+    "source": "MG1 e com prioridades - 1b",
+    "question": "Qual é a razão entre Lq com σ=4 e Lq com σ=0? O que isso diz em relação à importância de reduzir a variabilidade dos tempos de atendimento?"
+  },
+  {
+    "source": "MG1 e com prioridades - 1c",
+    "question": "Calcule a redução em Lq quando σ é reduzido de 4 para 3, de 3 para 2, de 2 para 1 e de 1 para 0. Qual é a maior redução? Qual é a menor?"
+  },
+  {
+    "source": "MG1 e com prioridades - 1d",
+    "question": "Use o método de tentativa e erro com o gabarito para ver aproximadamente quanto μ precisaria ser aumentado com σ=4 para atingir o mesmo Lq que teria com μ=0,25 e σ=0."
+  },
+  {
+    "source": "MG1 e com prioridades - 2a",
+    "question": "o número de caminhões na fila"
+  },
+  {
+    "source": "MG1 e com prioridades - 2b",
+    "question": "o número de caminhões no sistema"
+  },
+  {
+    "source": "MG1 e com prioridades - 2c",
+    "question": "o tempo médio de espera na fila"
+  },
+  {
+    "source": "MG1 e com prioridades - 2d",
+    "question": "o tempo médio de espera no sistema"
+  },
+  {
+    "source": "MG1 e com prioridades - 2e",
+    "question": "a taxa de ocupação"
+  },
+  {
+    "source": "MG1 e com prioridades - 3a",
+    "question": "o número de clientes no sistema"
+  },
+  {
+    "source": "MG1 e com prioridades - 3b",
+    "question": "o tempo médio de espera na fila"
+  },
+  {
+    "source": "MG1 e com prioridades - 3c",
+    "question": "o tempo médio de espera no sistema"
+  },
+  {
+    "source": "MG1 e com prioridades - 4a",
+    "question": "Que tipo de modelo de filas se ajusta a esse sistema de filas?"
+  },
+  {
+    "source": "MG1 e com prioridades - 4b",
+    "question": "Encontre as principais medidas de desempenho — L, Lq, W e Wq — tanto para passageiros de primeira classe quanto para classe econômica."
+  },
+  {
+    "source": "MG1 e com prioridades - 4c",
+    "question": "Qual é o tempo de espera antes de o atendimento começar para clientes de primeira classe como uma fração desse tempo de espera para clientes de classe econômica?"
+  },
+  {
+    "source": "MG1 e com prioridades - 4d",
+    "question": "Determine o número médio de horas por dia em que o atendente se encontra ocupado"
+  },
+  {
+    "source": "MG1 e com prioridades - 6a",
+    "question": "os primeiros que chegam serão os primeiros a serem atendidos."
+  },
+  {
+    "source": "MG1 e com prioridades - 6b",
+    "question": "prioridade sem interrupção."
+  },
+  {
+    "source": "MG1 e com prioridades - 6c",
+    "question": "prioridade com interrupção."
+  },
+  {
+    "source": "MMs - 1a",
+    "question": "Tempo médio que um equipamento permanece fora de serviço."
+  },
+  {
+    "source": "MMs - 1b",
+    "question": "Taxa de ociosidade da seção de manutenção."
+  },
+  {
+    "source": "MMs - 1c",
+    "question": "A empresa deseja que o número máximo de equipamentos na fila seja igual a 4. Qual a probabilidade de que isso aconteça?"
+  },
+  {
+    "source": "MMs - 1d",
+    "question": "Número médio de motores aguardando o início dos trabalhos de reparo."
+  },
+  {
+    "source": "MMs - 1e",
+    "question": "Tempo médio que o motor aguarda para início da manutenção."
+  },
+  {
+    "source": "MMs - 1f",
+    "question": "Número médio de motores fora de serviço, em dias."
+  },
+  {
+    "source": "MMs - 1g",
+    "question": "Probabilidade W> 20 dias mês."
+  },
+  {
+    "source": "MMs - 1h",
+    "question": "Probabilidade Wq>15 dias."
+  },
+  {
+    "source": "MMs - 2a",
+    "question": "Tempo médio que o motor permanece fora de serviço, em dias."
+  },
+  {
+    "source": "MMs - 2b",
+    "question": "Número médio de motores aguardando o início dos trabalhos de reparo."
+  },
+  {
+    "source": "MMs - 2c",
+    "question": "Número médio de motores fora de serviço."
+  },
+  {
+    "source": "MMs - 2d",
+    "question": "Probabilidade do sistema estar ocioso."
+  },
+  {
+    "source": "MMs - 2e",
+    "question": "Probabilidade W>30 min."
+  },
+  {
+    "source": "MMs - 2f",
+    "question": "Probabilidade Wq>15 min."
+  },
+  {
+    "source": "MMs - 2g",
+    "question": "Qual a probabilidade de que ocorram 10 chegadas por hora?"
+  },
+  {
+    "source": "MMs - 2h",
+    "question": "Qual a probabilidade de que ocorram 12 atendimentos por hora?"
+  },
+  {
+    "source": "MMs - 2i",
+    "question": "Qual a probabilidade de haver 10 clientes no sistema?"
+  },
+  {
+    "source": "MMs - 5a",
+    "question": "o número de caminhões na fila"
+  },
+  {
+    "source": "MMs - 5b",
+    "question": "o número de caminhões no sistema"
+  },
+  {
+    "source": "MMs - 5c",
+    "question": "o tempo médio de espera na fila"
+  },
+  {
+    "source": "MMs - 5d",
+    "question": "o tempo médio de espera no sistema"
+  },
+  {
+    "source": "MMs - 5e",
+    "question": "a probabilidade de 6 caminhões estarem no sistema"
+  },
+  {
+    "source": "MMs - 5f",
+    "question": "a taxa de ocupação"
+  },
+  {
+    "source": "MMs - 5g",
+    "question": "Probabilidade W>2 horas."
+  },
+  {
+    "source": "MMs - 5h",
+    "question": "Probabilidade Wq>1,5 horas."
+  },
+  {
+    "source": "MMs - 6a",
+    "question": "Qual a taxa média de chegadas que faz com que o tempo médio de espera seja igual a máximo admissível?"
+  },
+  {
+    "source": "MMs - 6b",
+    "question": "o número de caminhões na fila"
+  },
+  {
+    "source": "MMs - 6c",
+    "question": "o número de caminhões no sistema"
+  },
+  {
+    "source": "MMs - 6d",
+    "question": "o tempo médio de espera no sistema"
+  },
+  {
+    "source": "MMs - 6e",
+    "question": "Probabilidade W> 1 hora."
+  },
+  {
+    "source": "MMs - 6f",
+    "question": "Probabilidade Wq> tempo aceitável em horas."
+  },
+  {
+    "source": "MMs - 7a",
+    "question": "A taxa de ocupação do sistema."
+  },
+  {
+    "source": "MMs - 7b",
+    "question": "O número médio de clientes no sistema."
+  },
+  {
+    "source": "MMs - 7c",
+    "question": "O número médio de clientes na fila."
+  },
+  {
+    "source": "MMs - 7d",
+    "question": "A probabilidade de o sistema estar vazio."
+  },
+  {
+    "source": "MMs - 7e",
+    "question": "A probabilidade de ter mais do que dois clientes no sistema."
+  },
+  {
+    "source": "MMs - 7f",
+    "question": "O tempo médio de espera de um cliente na fila."
+  },
+  {
+    "source": "MMs - 7g",
+    "question": "O tempo médio de permanência de um cliente no sistema."
+  },
+  {
+    "source": "MMs - 7h",
+    "question": "A probabilidade de um cliente esperar mais que ½ hora para ser atendido."
+  },
+  {
+    "source": "MMs - 7i",
+    "question": "A probabilidade de um cliente ficar mais de 1 hora no hospital."
+  },
+  {
+    "source": "MMs - 8a",
+    "question": "O número médio de clientes no sistema."
+  },
+  {
+    "source": "MMs - 8b",
+    "question": "O número médio de clientes na fila."
+  },
+  {
+    "source": "MMs - 8c",
+    "question": "O tempo médio de espera de um cliente na fila."
+  },
+  {
+    "source": "MMs - 8d",
+    "question": "O tempo médio de permanência de um cliente no sistema."
+  },
+  {
+    "source": "MMs - 10a",
+    "question": "Qual o número médio de clientes no sistema? E o tempo médio no sistema?"
+  },
+  {
+    "source": "MMs - 10b",
+    "question": "Que taxa de atendimento será necessária para que seus clientes permaneçam apenas 2 minutos no sistema?"
+  },
+  {
+    "source": "MMs - 10c",
+    "question": "Para essa taxa calculada no item b, qual a probabilidade de ter menos de 4 clientes no sistema?"
+  },
+  {
+    "source": "MMs - 10d",
+    "question": "Qual a taxa de atendimento para que a probabilidade de nº de clientes no sistema ser maior do que 3, seja de 15%?"
+  },
+  {
+    "source": "MMs - 10e",
+    "question": "Caso fosse limitado a 3 clientes no sistema, considerando o enunciado, qual a probabilidade de em um momento qualquer ter-se mais de 2 clientes no sistema?"
+  },
+  {
+    "source": "MMs - 13a",
+    "question": "Calcular L, W, Wq, Lq, P0, P1 e P2 para o modo de operação atual. Qual é a probabilidade de ter mais de dois clientes no caixa?"
+  },
+  {
+    "source": "MMs - 13b",
+    "question": "Encontre também a probabilidade de que o tempo de espera antes do atendimento exceda cinco minutos e a probabilidade de que o tempo de espera antes de terminar o atendimento exceda sete minutos."
+  },
+  {
+    "source": "MMs - 13c",
+    "question": "Repita o item (a) para a alternativa considerada pelo gerente."
+  },
+  {
+    "source": "MMs - 13d",
+    "question": "Repita o item (b) para essa alternativa."
+  },
+  {
+    "source": "MMs - 14a",
+    "question": "Avalie em que nível esses critérios estão sendo satisfeitos no momento."
+  },
+  {
+    "source": "MMs - 14b",
+    "question": "Uma importante companhia aérea considera a possibilidade de adicionar esse aeroporto como um de seus principais terminais. Isso aumentaria a taxa média de chegada a 15 aviões por hora. Avalie em que nível os critérios anteriores seriam satisfeitos se isso acontecesse."
+  },
+  {
+    "source": "MMs - 14c",
+    "question": "Para atrair mais negócios [inclusive a importante companhia aérea mencionada no item (b), a gerência do aeroporto considera uma segunda pista para pouso. Estima-se que esta aumentaria finalmente a taxa média de chegada para 25 aviões por hora. Avalie em que nível os critérios anteriores seriam satisfeitos caso isso acontecesse."
+  },
+  {
+    "source": "MMs - 15a",
+    "question": "Use o modelo M/M/s para determinar o nível em que essas diretrizes estão sendo satisfeitas."
+  },
+  {
+    "source": "MMs - 15b",
+    "question": "Avalie em que nível as diretrizes serão satisfeitas daqui a um ano caso não seja feita nenhuma alteração no número de caixas."
+  },
+  {
+    "source": "MMs - 15c",
+    "question": "Determine quantos caixas serão necessários daqui a um ano para atender completamente a essas diretrizes."
+  },
+  {
+    "source": "MMsk - 1a",
+    "question": "A probabilidade de o sistema estar vazio."
+  },
+  {
+    "source": "MMsk - 1b",
+    "question": "O número médio de clientes no sistema."
+  },
+  {
+    "source": "MMsk - 1c",
+    "question": "O número médio de clientes na fila."
+  },
+  {
+    "source": "MMsk - 1d",
+    "question": "A probabilidade de existir 4 clientes no sistema."
+  },
+  {
+    "source": "MMsk - 1e",
+    "question": "O tempo médio de permanência no sistema."
+  },
+  {
+    "source": "MMsk - 1f",
+    "question": "O tempo médio de espera na fila."
+  },
+  {
+    "source": "MMsk - 2a",
+    "question": "o número médio de pacientes presentes no laboratório."
+  },
+  {
+    "source": "MMsk - 2b",
+    "question": "a probabilidade de um paciente escolhido ao acaso encontrar o laboratório ocupado."
+  },
+  {
+    "source": "MMsk - 2c",
+    "question": "o tempo médio que um paciente deve esperar para ser atendido."
+  },
+  {
+    "source": "MMsk - 3a",
+    "question": "o número médio de aviões em espera."
+  },
+  {
+    "source": "MMsk - 3b",
+    "question": "o tempo médio que um avião aguarda até conseguir a permissão de pouso."
+  },
+  {
+    "source": "MMsk - 3c",
+    "question": "a probabilidade de que existam mais que dois aviões em espera."
+  },
+  {
+    "source": "MMsk - 4d",
+    "question": "o número médio de aviões em espera."
+  },
+  {
+    "source": "MMsk - 4e",
+    "question": "o tempo médio que um avião aguarda até conseguir a permissão de pouso."
+  },
+  {
+    "source": "MMsk - 4f",
+    "question": "a probabilidade de que existam mais que dois aviões em espera."
+  },
+  {
+    "source": "MMsk - 5d",
+    "question": "o número médio de pacientes presentes no laboratório."
+  },
+  {
+    "source": "MMsk - 5e",
+    "question": "a probabilidade de um paciente escolhido ao acaso encontrar o laboratório ocupado."
+  },
+  {
+    "source": "MMsk - 5f",
+    "question": "o tempo médio que um paciente deve esperar para ser atendido."
+  },
+  {
+    "source": "MMsk - 6a",
+    "question": "o número de caminhões na fila"
+  },
+  {
+    "source": "MMsk - 6b",
+    "question": "o número de caminhões no sistema"
+  },
+  {
+    "source": "MMsk - 6c",
+    "question": "o tempo médio de espera no sistema"
+  },
+  {
+    "source": "MMsk - 6d",
+    "question": "o tempo médio de espera na fila"
+  },
+  {
+    "source": "MMsk - 6e",
+    "question": "qual o tempo de espera na fila caso tivesse dois terminais de descarga?"
+  },
+  {
+    "source": "MMsN - 2a",
+    "question": "qual tempo médio que cada trem levará para ser abastecido."
+  },
+  {
+    "source": "MMsN - 2b",
+    "question": "o número médio de trens na fila."
+  },
+  {
+    "source": "MMsN - 2c",
+    "question": "a probabilidade de existir 4 trens no sistema."
+  },
+  {
+    "source": "MMsN - 2d",
+    "question": "o tempo médio de permanência de um trem no sistema."
+  },
+  {
+    "source": "MMsN - 2e",
+    "question": "o tempo médio de espera de um trem na fila."
+  },
+  {
+    "source": "MMsN - 3a",
+    "question": "Calcule o P0."
+  },
+  {
+    "source": "MMsN - 3b",
+    "question": "Calcule L, Lq, W e Wq."
+  },
+  {
+    "source": "MMsN - 3c",
+    "question": "Determine a proporção de tempo que o técnico de manutenção está ocupado."
+  },
+  {
+    "source": "MMsN - 3d",
+    "question": "Determine a proporção de tempo que dada máquina está operando."
+  },
+  {
+    "source": "MMsN - 4a",
+    "question": "Use esse modelo de filas para encontrar a distribuição probabilística do número médio de máquinas que não estão operando."
+  },
+  {
+    "source": "MMsN - 4b",
+    "question": "Use essa média para calcular o tempo esperado entre a quebra de uma máquina e o término do reparo dessa máquina."
+  },
+  {
+    "source": "MMsN - 4c",
+    "question": "Qual é a fração esperada de tempo que o técnico de manutenção ficará ocupado?"
+  },
+  {
+    "source": "MMsN - 4d",
+    "question": "Repita o item (a) quando o segundo técnico é disponibilizado para reparar uma segunda máquina sempre que mais de uma das três máquinas precisar de reparo."
+  },
+  {
+    "source": "MMsN - 5a",
+    "question": "Qual o número esperado de máquinas em operação?"
+  },
+  {
+    "source": "MMsN - 5b",
+    "question": "Qual o custo esperado de atraso por dia?"
+  },
+  {
+    "source": "MMsN - 5c",
+    "question": "Seria desejável ter dois mecânicos, cada um deles atendendo apenas duas máquinas?"
+  },
+  {
+    "source": "MMsN - 6b",
+    "question": "Calcule L, Lq, W e Wq."
+  },
+  {
+    "source": "MMsN - 6c",
+    "question": "Determine a proporção de tempo que o técnico de manutenção está ocupado."
+  },
+  {
+    "source": "MMsN - 6d",
+    "question": "Determine a proporção de tempo que dada máquina está operando."
+  },
+  {
+    "source": "MMsN - 6a",
+    "question": "P0."
+  }
+]

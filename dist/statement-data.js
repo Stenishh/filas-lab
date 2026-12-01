@@ -9,7 +9,8 @@
  const unit=s=>s==='s'||s.startsWith('segundo')?'segundo':s==='min'||s.startsWith('minuto')?'minuto':s==='h'||s.startsWith('hora')?'hora':s.startsWith('dia')?'dia':'mes';
  const format=n=>n.toLocaleString('pt-BR',{maximumSignificantDigits:10});
  function extract(text,model,outputUnit='hora',preserveInputUnits=false){
-  const q=norm(text),suggestions=[],warnings=[],candidates=new Map();
+  const q=norm(text).replace(/(\d+(?:[.,]\d+)?)\s*horas?\s+e\s+(\d+(?:[.,]\d+)?)\s*minutos?/g,(_,h,m)=>String(Number(h.replace(',','.'))*60+Number(m.replace(',','.')))+' minutos'),suggestions=[],warnings=[],candidates=new Map();
+  const finiteSource=Boolean(model&&model.endsWith('N'));
   outputUnit=seconds[outputUnit]?outputUnit:'hora';
   const shortText=q.replace(/[.!?]+$/,'').trim();
   const bareTime=shortText.match(new RegExp('^('+numeric+')\\s*'+unitPattern+'$'));
@@ -34,8 +35,18 @@
   const waitGoal=q.match(new RegExp('(?:(?:aceitavel|deseja|pretende|meta)[^.;!?]{0,150})?(?:aguard|esper)[^.;!?]{0,100}(?:no maximo|maximo|ate)\\s*('+numeric+')\\s*'+unitPattern));
   if(waitGoal)warnings.push('Meta de espera: '+format(amount(waitGoal[1]))+' '+unit(waitGoal[2])+'. Se o exercício limita a espera MÉDIA, use esse valor em Espera média na fila · Wq para calcular o cenário no limite. Se pede a chance de exceder esse tempo, use o campo Tempo em Probabilidades de exceder um limite. Uma média não garante um máximo para cada cliente.');
   const inverse=(field,value,u,source)=>{if(value<=0)return;const targetUnit=preserveInputUnits?u:outputUnit;rate(field,1/value,u,source,`Tempo médio de ${format(value)} ${u}${value===1?'':'s'}: ${field==='lambda'?'λ':'μ'} = 1/tempo = ${format(seconds[targetUnit]/(value*seconds[u]))} por ${targetUnit}.`);};
+  matches('(?:intervalo(?: medio)? (?:de chegada|entre chegadas)|tempo medio entre chegadas)\\s*(?:com (?:uma )?media(?: de| igual a)?|de|igual a|=|:)?\\s*('+numeric+')\\s*'+unitPattern,m=>{
+   inverse('lambda',amount(m[1]),unit(m[2]),m[0]);
+   if(finiteSource)warnings.push('Em população finita, confirme que esse intervalo é por fonte/trem fora do sistema. Um intervalo de chegadas totais não é a taxa individual exigida pelo modelo.');
+  });
+  if(finiteSource){
+   matches('tempo medio entre (?:as )?exigencias de atendimento\\s*(?:de|e de|igual a|=|:)?\\s*('+numeric+')\\s*'+unitPattern,m=>inverse('lambda',amount(m[1]),unit(m[2]),m[0]));
+   matches('tempo medio entre (?:quebras|falhas)\\s*(?:de|igual a|=|:)?\\s*('+numeric+')\\s*'+unitPattern,m=>inverse('lambda',amount(m[1]),unit(m[2]),m[0]));
+   matches('(?:em )?media(?:,)?\\s*(?:de|igual a)?\\s*('+numeric+')\\s*'+unitPattern+'\\s*para (?:consertar|reparar)',m=>inverse('mu',amount(m[1]),unit(m[2]),m[0]));
+  }
   // Structural quantities are accepted only with explicit system nouns, never from a probability threshold.
   matches('(?:pista unica|uma unica pista|unica pista)',m=>add('s',1,null,'Uma pista única atende um avião por vez: s = 1.',m[0]));
+  matches('('+numeric+')\\s+(?:pessoa|pessoas|funcionario|funcionarios|tecnico|tecnicos)\\s+(?:responsave(?:l|is)\\s+)?(?:pelo|por|para o|para)\\s*(?:conserto|reparo|manutencao)',m=>add('s',amount(m[1]),null,'Quem conserta é o servidor; as máquinas são a população de clientes.',m[0]));
   matches('(?:um unico|uma unica|unico|unica)\\s+(?:servidor|atendente|caixa|medico|tecnico|equipamento|maquina|canal|pista)',m=>add('s',1,null,'Um recurso de atendimento: s = 1.',m[0]));
   matches('('+numeric+')\\s+(?:equipamentos?|guiches?|equipes?)(?![a-z])',m=>{if(!/mais\s*$|adicion/.test(q.slice(Math.max(0,m.index-20),m.index)))add('s',amount(m[1]),null,'Quantidade de recursos de atendimento. Confira se trabalham em paralelo.',m[0]);});
   matches('('+numeric+')\\s+(?:servidor(?:es)?|atendentes?|caixas?|barbeiros?|medicos?|tecnicos?|pistas?|terminais?|(?:canal|canais))(?![a-z])',m=>{if(!/\bmais\b|adicion/.test(q.slice(Math.max(0,m.index-20),m.index)))add('s',amount(m[1]),null,`${m[0]} → número de servidores s = ${format(amount(m[1]))}.`,m[0]);});
@@ -43,7 +54,6 @@
   if(!model||!model.includes('s')&&model!=='PRIORITY'){
    if(candidates.has('s')&&candidates.get('s').some(c=>c.value!==1))warnings.push('O texto menciona vários servidores. Confira se escolheu um modelo com s.');
   }
-  const finiteSource=Boolean(model&&model.endsWith('N'));
   // Explicit variables; indexed lambda belongs to an individual priority class.
   matches('(?:\\blambda|λ)\\s*([1-9]|[₁₂₃])?\\s*(?:=|:)\\s*('+numeric+')(?:\\s*(?:clientes?|pacientes?|chamadas?))?(?:\\s*(?:por|/|a cada)\\s*'+unitPattern+')?',m=>{
    const index=m[1]?({'₁':1,'₂':2,'₃':3}[m[1]]||Number(m[1])):null;
@@ -78,7 +88,7 @@
   for(const clause of clauses){
    if(/qual|calcule|determine|probabilidade|deseja saber|quanto tempo.*esper|aguard.*no maximo|esper.*no maximo/.test(clause))continue;
    const arrival=/chega|chegam|chegadas|requisit|solicit.*permissao|interchegada|entre chegadas|quebr|falha|em funcionamento|antes de quebrar|opera.*antes/.test(clause.replace(/(?:na |por )?ordem de chegada|primeiro a chegar,? primeiro a ser atendido/g,''));
-   const service=/atend|servic|repar|consert|descarreg|processar|processamento|pousar|lavar|servir|barbeiro.*(?:gasta|leva)|(?:gasta|leva).*cliente/.test(clause)&&!/espera|aguard|permanencia|tempo.*no sistema/.test(clause);
+   const service=/atend|servic|repar|consert|descarreg|abastec|processar|processamento|pousar|lavar|servir|barbeiro.*(?:gasta|leva)|(?:gasta|leva).*cliente/.test(clause)&&!/espera|aguard|permanencia|tempo.*no sistema/.test(clause);
    if(arrival&&!service){
     const sourceOK=!finiteSource||/cada maquina|por maquina|uma maquina|quebr|falha|operacao|funcionamento/.test(clause);
     if(!sourceOK)warnings.push('Em população finita N, λ deve ser por cliente/máquina em operação. Não use uma chegada total como taxa individual.');
@@ -105,7 +115,7 @@
   }
   if(finiteSource){
    matches('(?:\\bn|populacao(?: finita)?)\\s*(?:=|:|de|igual a)\\s*('+numeric+')',m=>add('cap',amount(m[1]),null,'N é a população total de fontes, incluindo as que estão em operação e em reparo.',m[0]));
-   matches('(?:possui|utiliza|mantem|atende|existem|ha)\\s*('+numeric+')\\s*(?:maquinas?|robos?|trens|motores?)',m=>add('cap',amount(m[1]),null,'População total de máquinas/fontes.',m[0]));
+   if(!candidates.has('cap'))matches('(?:possui|utiliza|mantem|atende|abastece|existem|ha|instalou)\\s*('+numeric+')\\s*(?:maquinas?|robos?|trens|motores?)',m=>add('cap',amount(m[1]),null,'População total de máquinas/fontes.',m[0]));
   }
   if(model!=='PRIORITY'){
    matches('(?:(?:taxa de )?(?:ocupacao|utilizacao)(?: do sistema| do servidor)?|ρ)\\s*(?:=|:|de|e de)?\\s*('+numeric+')\\s*%',m=>add('rho',amount(m[1]),null,'Ocupação informada em porcentagem; não é a taxa μ.',m[0]));
@@ -129,6 +139,13 @@
    if(field==='s'&&!model?.includes('s')&&model!=='PRIORITY'){if(c.value!==1)continue;c={...c,infoOnly:true,explanation:c.explanation+' Neste modelo, um servidor já está definido; não é necessário preencher outro campo.'};}
    suggestions.push(c);
   }
+  const costInfo=(field,value,explanation,source)=>suggestions.push({field,value,unit:null,infoOnly:true,explanation,source});
+  const downtime=q.match(/hora de maquina parada custa\s*r\$\s*(\d+(?:[.,]\d+)?)/);
+  const labor=q.match(/(?:pessoa|tecnico|funcionario) custa\s*r\$\s*(\d+(?:[.,]\d+)?)\s*por hora/);
+  const shift=q.match(/(?:turno de|trabalh[ae][^.;!?]{0,20})\s*(\d+(?:[.,]\d+)?)\s*horas por dia/);
+  if(downtime)costInfo('cost-down',amount(downtime[1]),'R$ por hora de cada máquina parada. Custo diário = L × custo por hora × horas do turno. L inclui as máquinas aguardando e em conserto.',downtime[0]);
+  if(labor)costInfo('cost-labor',amount(labor[1]),'R$ por hora de mão de obra. Se o técnico pode ser realocado, custo da manutenção = ocupação × custo por hora × horas do turno (um técnico).',labor[0]);
+  if(shift)costInfo('shift-hours',amount(shift[1]),'Horas de trabalho por dia usadas para converter o custo por hora em custo diário.',shift[0]);
   if(model==='PRIORITY'){
    const highest=Math.max(0,...suggestions.filter(c=>c.field.startsWith('pr-lambda-')).map(c=>Number(c.field.split('-').pop())+1));
    if(highest>=2)suggestions.unshift({field:'pr-count',value:highest,unit:null,explanation:'O texto identifica taxas até a classe '+highest+'. Mantenha pelo menos esse número de classes.',source:'taxas por classe'});

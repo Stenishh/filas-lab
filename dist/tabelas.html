@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#153d34"><title>Como resolver tabelas — Teoria das Filas</title>
+ <link rel="stylesheet" href="style.css">
+</head>
+<body>
+ <header><a class="brand" href="index.html">Teoria das Filas</a><span class="header-note">Guia de resolução</span><nav class="header-actions" aria-label="Materiais"><a class="quiet" href="listas.html">Listas</a><a class="quiet" href="index.html">Calculadora</a></nav></header>
+ <main class="table-guide">
+  <div class="calculator-heading"><a class="back-link" href="index.html">Voltar à calculadora</a><h1>Como resolver tabelas</h1><p>Descubra o que a tabela mede, calcule a média e leve o dado ao campo certo.</p></div>
+  <section class="inputs">
+   <h2>Exemplo da lista</h2>
+   <figure><a href="imagens/exemplo-tabela.png" target="_blank" rel="noopener"><img src="imagens/exemplo-tabela.png" alt="Exercício com equipamentos danificados por mês: quantidades de 9 a 15 e frequências relativas 0,067; 0,100; 0,200; 0,267; 0,200; 0,100; 0,067."></a><figcaption class="hint">Clique na imagem para ampliar.</figcaption></figure>
+   <h2>1. Identifique o significado das colunas</h2>
+   <p><strong>x:</strong> quantidade de equipamentos danificados em um mês.<br><strong>f:</strong> frequência relativa de cada quantidade.</p>
+   <p>A tabela descreve as <strong>chegadas à manutenção</strong>. A média será a taxa de chegada λ, em equipamentos por mês.</p>
+   <h2>2. Multiplique cada quantidade pela frequência</h2>
+   <div class="table-scroll"><table><thead><tr><th>Quantidade x</th><th>Frequência f</th><th>x × f</th></tr></thead><tbody>
+    <tr><td>9</td><td>0,067</td><td>0,603</td></tr><tr><td>10</td><td>0,100</td><td>1,000</td></tr><tr><td>11</td><td>0,200</td><td>2,200</td></tr><tr><td>12</td><td>0,267</td><td>3,204</td></tr><tr><td>13</td><td>0,200</td><td>2,600</td></tr><tr><td>14</td><td>0,100</td><td>1,400</td></tr><tr><td>15</td><td>0,067</td><td>1,005</td></tr>
+   </tbody><tfoot><tr><th>Total</th><td>1,001</td><td>12,012</td></tr></tfoot></table></div>
+   <h2>3. Calcule a média ponderada</h2>
+   <p><strong>Média = soma(x × f) ÷ soma(f)</strong><br>12,012 ÷ 1,001 = <strong>12,00000 equipamentos/mês</strong>.</p>
+   <p>As frequências somam 1,001, em vez de 1, por arredondamento. Dividir pela soma das frequências corrige essa diferença.</p>
+   <h2>4. Preencha a calculadora</h2>
+   <p>Em <strong>Taxa de chegada · λ</strong>, digite <strong>12</strong> e selecione <strong>Mês</strong>. Não coloque 12 em Tempo médio entre chegadas: o intervalo equivalente é 1/12 mês.</p>
+   <h2>5. Confira os outros dados do texto</h2>
+   <p>O trecho “tempo médio de equipamentos aguardando […] é 0,75” é ambíguo e não informa unidade. <strong>A tabela sozinha não determina o atendimento nem a ocupação.</strong></p>
+   <p><strong>Se 0,75 for a ocupação:</strong> em Informar medidas conhecidas da fila → Ocupação média por servidor, digite <strong>75</strong> (%). Assumindo M/M/1, os resultados serão μ = 16/mês; L = 3; Lq = 2,25; W = 0,25 mês; Wq = 0,1875 mês.</p>
+   <p><strong>Se 0,75 for tempo de espera:</strong> confirme a unidade e preencha Espera média na fila · Wq. Não transforme esse tempo em ocupação.</p>
+   <h2>Para outras tabelas</h2>
+   <ul><li><strong>Frequência absoluta:</strong> use as contagens como pesos e divida pela soma das contagens.</li><li><strong>Frequência em %:</strong> divida cada percentual por 100, ou use os percentuais como pesos e divida pelo total.</li><li><strong>Duração do atendimento:</strong> a média calculada é o tempo médio de atendimento; μ = 1/média.</li><li><strong>Intervalo entre chegadas:</strong> a média calculada é o tempo médio entre chegadas; λ = 1/média.</li><li><strong>Clientes presentes no sistema:</strong> a média é L; não é uma taxa de chegada.</li></ul>
+   <p><a href="index.html#/modelo/MM1">Abrir M/M/1 na calculadora</a></p>
+  </section>
+ </main>
+</body></html>

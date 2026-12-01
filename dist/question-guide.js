@@ -5,6 +5,21 @@
   const lines=String(text).split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   if(lines.length>1)return lines.flatMap(line=>locate(line,model)).filter((item,index,all)=>all.findIndex(other=>other.title===item.title&&other.description===item.description&&other.target===item.target&&other.symbol===item.symbol)===index);
   let q=normalize(text);const items=[];
+  const symbols=q.replace(/^(?:calcule|calcular|determine|encontre)(?: tambem)?\s+(?:o\s+)?/, '').replace(/[.;]$/,'');
+  if(/^(?:lq?|wq?|p\d+)(?:\s*(?:,|e|;)\s*(?:lq?|wq?|p\d+))*$/.test(symbols)&&/[lwp]/.test(symbols)){
+   const parts=symbols.match(/lq?|wq?|p\d+/g);
+   if(parts.length>1||symbols!==q)return parts.flatMap(part=>locate(part,model));
+   if(/^p[1-9]\d*$/.test(symbols)){
+    if(['MG1','PRIORITY'].includes(model))return [{title:'Probabilidade de quantidade',description:'A distribuição P(n) não está disponível neste modelo.',target:'results-title'}];
+    return [{title:'Consultar probabilidade P(n)',description:'Número de clientes no sistema · n = '+symbols.slice(1)+'.',target:'query-n',fields:{'query-n':symbols.slice(1)}}];
+   }
+  }
+  q=q.replace(/fora de servico|nao estao operando/g,'no sistema')
+   .replace(/tempo medio entre (?:as )?exigencias de atendimento|tempo medio entre (?:quebras|falhas)/g,'tempo medio entre chegadas')
+   .replace(/tempo parado/g,'tempo medio no sistema')
+   .replace(/aguardando o inicio (?:dos trabalhos de reparo|da manutencao)|aguarda para inicio da manutencao|aguarda ate conseguir a permissao de pouso/g,'aguardando na fila')
+   .replace(/antes de o atendimento comecar|antes do atendimento comecar/g,'na fila')
+   .replace(/presentes no laboratorio|no laboratorio|no hospital|no salao/g,'no sistema');
   const writtenNumbers={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20};
   q=q.replace(/\b(mais|menos)\s+do\s+que\b/g,'$1 que')
    .replace(/\b(mais (?:de|que)|menos (?:de|que)|maior (?:do )?que|menor (?:do )?que|superior a|inferior a|no maximo|no minimo|pelo menos|ate|exatamente)\s+([a-z]+)\b/g,(match,relation,word)=>writtenNumbers[word]===undefined?match:relation+' '+writtenNumbers[word]);
@@ -24,6 +39,7 @@
    .replace(/\bn\s*(<=|>=|<|>|=)\s*(\d+)/g,(_,op,n)=>'clientes no sistema '+({'<':'menos de','>':'mais de','<=':'no maximo','>=':'pelo menos','=':'exatamente'}[op])+' '+n);
   if(!q)return [];
   const add=(title,description,target,symbol)=>items.push({title,description,target,symbol});
+  if(/intervalo(?: medio)? (?:de chegada|entre chegadas)(?: com (?:uma )?media)?/.test(q))add('Intervalo médio de chegada','Chegadas e atendimento → Tempo médio entre chegadas. Informe o tempo e selecione a unidade do enunciado. Ex.: 30 horas → 30, unidade Hora. Não preencha 30 na taxa λ: λ = 1/30 por hora. Em população finita N, confirme que o intervalo é por fonte fora do sistema, não entre as chegadas totais.',model==='PRIORITY'?'pr-lambda-0':'tmc');
   const waitingPlaces=q.match(/(?:apenas|somente|no maximo|maximo de|ate)\s*(\d+)\s+(?:[a-z]+\s+){1,3}?(?:(?:podem|pode)\s+)?(?:permanecer|ficar|aguardar)?\s*(?:em espera|esperando|na fila)/);
   if(waitingPlaces){
    const structural=root.StatementData?.extract(text,'MMsK').suggestions.find(c=>c.field==='s');
@@ -97,15 +113,19 @@
    items[items.length-1].sections=sections;
   }
   if(/bloque|recus|rejeit|sinal de ocupado|sistema cheio|lotad/.test(q))add('Bloqueio e chegadas recusadas','Nos modelos com K: Resultados → Taxas, ocupação e outras medidas → Probabilidade de bloqueio. K inclui quem está em atendimento. Para recusas por hora, use a taxa de chegadas recusadas.','output','Pbloqueio');
-  if(!probability&&time&&!/tempo medio (?:entre chegadas|de atendimento)|taxa/.test(q)&&!(!queue&&/atendimento|servico|reparo|entre chegadas|descarreg|atende|processa|repara|conserta|lava|pousa/.test(q))){
+  if(!probability&&time&&!(count&&/numero|quantidade/.test(q)&&!/tempo|demora/.test(q))&&!/tempo medio (?:entre chegadas|de atendimento)|taxa/.test(q)&&!(!queue&&!/no sistema/.test(q)&&/atendimento|servico|reparo|entre chegadas|descarreg|atende|processa|repara|conserta|lava|pousa/.test(q))){
    const key=queue?'Wq':'W';
    add(key==='Wq'?'Espera média na fila — Wq':'Tempo médio no sistema — W',`Resultados → ${key==='Wq'?'Tempo na fila: antes de começar o atendimento.':'Tempo no sistema: fila mais atendimento.'}${model==='PRIORITY'?' Procure o quadro da classe pedida.':''}`,'output',key);
   }
   if(/em operacao|operacionais|disponibilidade/.test(q)&&model&&model.endsWith('N'))add('População e disponibilidade','Resultados → População e disponibilidade. “Em operação” é N − L. “Disponibilidade individual” é (N − L)/N.','output',/disponibilidade/.test(q)?'A':'N − L');
-  const meanCount=/medio|media/.test(q)||(/numero|quantidade/.test(q)&&/na fila|no sistema|aguardando/.test(q)&&!bound&&!/\d/.test(q));
+  const meanCount=/medio|media|esperado|esperada/.test(q)||(/numero|quantidade/.test(q)&&/na fila|no sistema|aguardando/.test(q)&&!bound&&!/\d/.test(q));
   if(!probability&&count&&meanCount&&!/em operacao|operacionais|disponibilidade|tempo|taxa|minut|hora|segund/.test(q))add(queue?'Clientes médios na fila — Lq':'Clientes médios no sistema — L',`Resultados → ${queue?'Na fila (Lq): quantidade média aguardando, sem contar quem está em atendimento.':'No sistema (L): quantidade média total, incluindo fila e atendimento.'} Caminhões, pessoas e máquinas são os clientes do modelo. ${!/medio|media/.test(q)?'Interpretei “número” como quantidade média; para uma probabilidade, informe também a condição, como “exatamente 3” ou “menos de 6”. ':''}${model==='PRIORITY'?'Veja a classe solicitada; com interrupção, L e Lq seguem a taxa acumulada dos slides.':''}`,'output',queue?'Lq':'L');
-  if(/taxa de chegada|lambda|λ|tempo (?:medio )?entre chegadas|intervalo (?:medio )?entre chegadas|chegadas?[^.;!?]*a cada|^(?!(?:.*atendimento|.*servico|.*reparo)).*a cada/.test(q))add('Taxa de chegada — λ','Preencha Taxa de chegada ou Tempo médio entre chegadas, em Chegadas e atendimento. “1 a cada 4 min” significa Tempo médio entre chegadas = 4 Minutos, equivalente a λ = 0,25000 por minuto. Use o tempo ou a taxa, sem precisar preencher ambos. Em população finita N, a taxa é por máquina em operação; em prioridades, informe a chegada de cada classe.',model==='PRIORITY'?'pr-lambda-0':/a cada|entre chegadas/.test(q)?'tmc':'lambda');
-  if(/taxa de atendimento|\bmi\b|\bmu\b|μ|tempo medio de atendimento|tempo de servico|\b(?:descarreg|atende|processa|repara|conserta|lava|pousa)|^(?:atendimento|servico|reparo) (?:de|em|:) /.test(q))add('Taxa de atendimento — μ','Preencha Taxa de atendimento por servidor ou Tempo médio de atendimento. μ é a capacidade de um servidor, não a soma dos canais. Ex.: “descarrega 4 carros por hora” → μ = 4 por Hora. Escolha a unidade do enunciado.',model==='PRIORITY'?'pr-service':/tempo medio de atendimento|tempo de servico/.test(q)?'tms':'mu');
+  if(/taxa de chegada|lambda|λ|tempo (?:medio )?entre chegadas|intervalo (?:medio )?entre chegadas|chegadas?[^.;!?]*a cada|^(?!(?:.*atendimento|.*servico|.*reparo)).*a cada/.test(q)){
+   const interval=/a cada|entre chegadas/.test(q);
+   add(interval?'Tempo médio entre chegadas — TMC':'Taxa de chegada — λ',interval?'Preencha Tempo médio entre chegadas com o intervalo, na unidade do enunciado. “A cada 10 horas” → 10 Hora; λ = 1/10 = 0,10000 por hora. Isso descreve novas chegadas ou falhas, não a duração do reparo. Em população finita N, o intervalo é por máquina em operação.':'Preencha Taxa de chegada · λ com quantos chegam por unidade de tempo. Ex.: 3 clientes por hora → 3, unidade Hora. Use a taxa ou o tempo médio entre chegadas, sem precisar preencher ambos.',model==='PRIORITY'?'pr-lambda-0':interval?'tmc':'lambda');
+  }
+  const serviceTime=/tempo medio de atendimento|tempo de servico|tempo de repar(?:o|acao)|(?:atendimento|reparo|conserto) de \d/.test(q);
+  if(/taxa de atendimento|\bmi\b|\bmu\b|μ|tempo medio de atendimento|tempo de servico|tempo de repar(?:o|acao)|\b(?:descarreg|atende|processa|repara|conserta|lava|pousa)|^(?:atendimento|servico|reparo) (?:de|em|:) /.test(q))add(serviceTime?'Tempo médio de atendimento — TMS':'Taxa de atendimento — μ',serviceTime?'Preencha Tempo médio de atendimento com a duração de UM serviço. Ex.: reparo de 2 horas → 2, unidade Hora. Taxa de atendimento equivalente: μ = 1/2 = 0,50000 por hora. Não use esse tempo no intervalo entre chegadas.':'Preencha Taxa de atendimento por servidor · μ com quantos UM servidor atende por unidade de tempo. Ex.: “descarrega 4 carros por hora” → 4, unidade Hora. Não é o tempo médio entre chegadas. Se o enunciado fornece a duração do serviço, use Tempo médio de atendimento.',model==='PRIORITY'?'pr-service':serviceTime?'tms':'mu');
   if(/\bfila(?:s)?\b/.test(q)&&!/tempo|espera media|numero medio|probabilidade|chance/.test(q))add('Fila: clientes aguardando','Fila é o grupo de clientes que espera atendimento. “Uma fila” significa uma linha de espera; não significa um servidor nem um cliente. Não preencha s, Lq ou K com 1 por esse motivo. Lq é a quantidade média de clientes esperando; K é a capacidade total, quando informada. Uma fila pode alimentar um ou vários canais.','model-choices');
   if(/\b(?:canal|canais|servidor|servidores|atendentes?)\b/.test(q))add('Canais de atendimento — servidores',`Canal é um servidor que atende um cliente por vez, como caixa, guichê ou máquina. “Um canal” significa s = 1; dois canais em paralelo significam s = 2, mesmo com uma única fila. ${model&&model.includes('s')||model==='PRIORITY'?'Preencha Número de servidores · s com a quantidade de canais.':'Nos modelos com 1 (M/M/1, M/G/1 e variantes), um canal já está definido. Para vários canais, escolha um modelo com s, conferindo as demais hipóteses.'} A taxa μ é por canal, não a soma dos canais.`,model&&model.includes('s')||model==='PRIORITY'?'s':'model-choices');
   if(/variancia|desvio padrao|coeficiente de variacao|segundo momento/.test(q))add('Variabilidade do atendimento','Em M/G/1, abra Tipo de atendimento e informe CV, desvio padrão, variância ou segundo momento. Em prioridades com atendimento geral, informe a variância por classe.',model==='PRIORITY'?'pr-service':model==='MG1'?'mg-service':'model-choices');
@@ -136,7 +156,7 @@
  let pendingModelText=null;
  const labels={lambda:'Taxa de chegada · λ (lambda)',mu:'Taxa de atendimento por servidor · μ (mi)',s:'Número de servidores · s',rho:'Ocupação média por servidor · ρ',W:'Tempo médio no sistema · W',Wq:'Espera média na fila · Wq',sd:'Desvio padrão · σ',variance:'Variância · σ²','pr-count':'Número de classes','pr-mu':'Taxa de atendimento por servidor · μ (mi)','mg-service':'Tipo de atendimento'};
  const unitSeconds={hora:3600,minuto:60,segundo:1,dia:86400,mes:2592000};
- function fieldLabel(c,model){return c.field==='cap'?(model.endsWith('N')?'População · N':'Capacidade total · K'):c.field.startsWith('pr-lambda-')?'Taxa de chegada da classe '+(Number(c.field.split('-').pop())+1)+' · λ':labels[c.field]||c.field;}
+ function fieldLabel(c,model){return ({'cost-down':'Custo de máquina parada · R$/hora','cost-labor':'Custo de mão de obra · R$/hora','shift-hours':'Duração do turno · horas/dia'})[c.field]||(c.field==='cap'?(model.endsWith('N')?'População · N':'Capacidade total · K'):c.field.startsWith('pr-lambda-')?'Taxa de chegada da classe '+(Number(c.field.split('-').pop())+1)+' · λ':labels[c.field]||c.field);}
  function applySuggestion(c,model){
   const el=document.getElementById(c.field);
   if(!el||el.closest('[hidden]')){notice.textContent='O campo não está disponível neste modo. Em prioridades, confira o número de classes e o tipo de atendimento.';return;}

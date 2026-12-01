@@ -13,6 +13,13 @@ for(const model of ['MM1','MMs','MM1K','MMsK','MM1N','MMsN','MG1']){
 for(const known of [{lambda:3,mu:4,Wq:.75},{lambda:3,mu:4,sd:.25},{lambda:3,mu:4,variance:.0625},{lambda:3,mu:4,second:.125},{lambda:3,Wq:.75,sd:.25},{lambda:3,W:1,variance:.0625},{mu:4,Wq:.75,sd:.25},{lambda:3,Wq:.75,second:.125}]){const r=solve({model:'MG1'},known);assert.equal(r.kind,'complete');near(r.result.cv,1);}
 const noCV=solve({model:'MG1'},{lambda:3,mu:4});assert.equal(noCV.kind,'partial');assert.equal(noCV.values.cv,undefined);
 const singleK=solve({model:'MMsK',s:1,K:5},{lambda:3,mu:4});
+for(const [multi,single,extra] of [['MMs','MM1',{}],['MMsN','MM1N',{N:10}]]){
+ const a=solve({model:multi,s:1,...extra},{lambda:.005,mu:.1});
+ const b=solve({model:single,...extra},{lambda:.005,mu:.1});
+ assert.equal(a.kind,'complete');
+ for(const key of ['L','Lq','W','Wq','p0','rho'])near(a.result[key],b.result[key]);
+ for(const s of [0,-1,1.5,1001]){assert.throws(()=>solve({model:multi,s,...extra},{lambda:.005,mu:.1}),/servidores/);checks++;}
+}
 const referenceK=solve({model:'MM1K',K:5},{lambda:3,mu:4});
 assert.equal(singleK.kind,'complete');
 for(const key of ['L','Lq','W','Wq','p0','block'])near(singleK.result[key],referenceK.result[key]);

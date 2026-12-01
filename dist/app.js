@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),engine=QueueEngine;
-const models=[['MM1','M/M/1','Um servidor, capacidade e população ilimitadas.'],['MMs','M/M/s > 1','Vários servidores em paralelo, capacidade ilimitada.'],['MM1K','M/M/1/K','Um servidor e capacidade total K. Chegadas com o sistema cheio são recusadas.'],['MMsK','M/M/s/K (s ≥ 1)','Um ou mais servidores e capacidade total K, incluindo o atendimento.'],['MM1N','M/M/1/N','Um servidor e população finita N de clientes.'],['MMsN','M/M/s > 1/N','Vários servidores e população finita N de clientes.'],['MG1','M/G/1','Um servidor e atendimento com distribuição geral.'],['PRIORITY','Prioridades','Classes com ou sem interrupção do atendimento.']];
+const models=[['MM1','M/M/1','Um servidor, capacidade e população ilimitadas.'],['MMs','M/M/s (s ≥ 1)','Um ou mais servidores em paralelo, capacidade ilimitada.'],['MM1K','M/M/1/K','Um servidor e capacidade total K. Chegadas com o sistema cheio são recusadas.'],['MMsK','M/M/s/K (s ≥ 1)','Um ou mais servidores e capacidade total K, incluindo o atendimento.'],['MM1N','M/M/1/N','Um servidor e população finita N de clientes.'],['MMsN','M/M/s/N (s ≥ 1)','Um ou mais servidores e população finita N de clientes.'],['MG1','M/G/1','Um servidor e atendimento com distribuição geral.'],['PRIORITY','Prioridades','Classes com ou sem interrupção do atendimento.']];
 const units={hora:3600,minuto:60,segundo:1,dia:86400,mes:2592000};
 const fields={
  lambda:['Taxa de chegada','λ','rate'],mu:['Taxa de atendimento por servidor','μ','rate'],tmc:['Tempo médio entre chegadas','TMC = 1/λ','time'],tms:['Tempo médio de atendimento','TMS = 1/μ','time'],
@@ -23,7 +23,7 @@ function buildFields(){
 }
 function route(){
  clearTimeout(timer);epoch++;const key=decodeURIComponent(location.hash.replace(/^#\/?/,''));const chosen=models.find(x=>key==='modelo/'+x[0]);
- $('choose-page').hidden=!!chosen;$('calculator-page').hidden=!chosen;$('example').hidden=!chosen;$('print').hidden=!chosen;
+ $('choose-page').hidden=!!chosen;$('calculator-page').hidden=!chosen;$('example').hidden=false;$('print').hidden=!chosen;
  if(!chosen){model=null;document.title='Teoria das Filas — Escolha o modelo';return;}
  if(model!==chosen[0]){model=chosen[0];$('form').reset();buildFields();$('s-wrap').hidden=!(model.includes('s')||model==='PRIORITY');$('cap-wrap').hidden=!/[KN]$/.test(model);$('capacity-tips').hidden=!model.endsWith('K');$('cap-label').textContent=model.endsWith('N')?'População finita · N':'Capacidade total · K';$('source-note').hidden=!model.endsWith('N');$('variability').hidden=model!=='MG1';}
  $('model-title').textContent=chosen[1];$('description').textContent=chosen[2];document.title=chosen[1]+' — Teoria das Filas';resetResults();$('model-title').focus({preventScroll:true});window.scrollTo(0,0);run();
@@ -146,5 +146,5 @@ function runPriority(){
  $('model-choices').innerHTML=models.map(([key,label,desc])=>`<a class="model-choice" href="#/modelo/${key}"><span class="choice-model">${label}</span><span>${desc}</span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>`).join('');
  $('mg-service').addEventListener('change',()=>{if(model==='MG1'){$('cv').value='';syncMGService();}});
  $('form').addEventListener('input',schedule);$('form').addEventListener('change',schedule);$('form').addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);epoch++;run();if(window.innerWidth<=850)$('results-title').scrollIntoView({block:'start'});});$('clear').onclick=clear;
- $('example').onclick=()=>{clear();if(model==='PRIORITY'){$('s').value='1';$('pr-mu').value='20';$('pr-lambda-0').value='2';$('pr-lambda-1').value='10';run();return;}if(model.includes('s'))$('s').value='2';if(/[KN]$/.test(model))$('cap').value='10';$('lambda').value=model.endsWith('N')?'0,2':'3';$('mu').value='4';if(model==='MG1')$('mg-service').value='exponential';run();};
+ $('example').onclick=()=>{location.href='listas.html';};
  $('print').onclick=()=>window.print();window.addEventListener('hashchange',route);route();
