@@ -2,6 +2,64 @@ const assert=require('node:assert/strict');
 const {locate}=require('./dist/question-guide');
 let checks=0;
 const cases=[
+ ['probablidade de 10 clietes no sitema','MM1','query-n','Número de clientes'],
+ ['um carro agurde sua vez na fila no max 0.8','MM1','Wq','0.8'],
+ ['tempo medio de atendimeto','MM1','mu','Taxa de atendimento'],
+ ['taxa de ocupacaoo 80%','MM1','rho','80'],
+ ['um carro aguarde sua vez na fila no máximo 0.8','MM1','Wq','O limite aceitável é 0.8.'],
+ ['um carro aguarde sua vez na fila no máximo 0.8','MM1','Wq','não informa a unidade'],
+ ['um carro aguarde sua vez na fila no máximo 0,8','MMs','Wq','não informa a unidade'],
+ ['espera máxima: aguardar até 0.8 h','MM1','Wq','0.8 h'],
+ ['L','MM1','output','L'],
+ ['Lq','MM1','output','Lq'],
+ ['W','MM1','output','W'],
+ ['Wq','MM1','output','Wq'],
+ ['clientes fila','MM1','output','Lq'],
+ ['clientes sistema','MM1','output','L'],
+ ['tempo fila','MM1','output','Wq'],
+ ['tempo sistema','MM1','output','W'],
+ ['qtd caminhões na fila','MM1','output','Lq'],
+ ['fila < 6','MM1','count-limit','Menos de (<)'],
+ ['sistema >= 6','MM1','count-limit','Pelo menos (≥)'],
+ ['n=10','MM1','query-n','Número de clientes'],
+ ['prob 10 chegadas por hora','MM1','poisson-n','digite 10'],
+ ['prob 12 atendimentos por hora','MM1','poisson-n','digite 12'],
+ ['Wq=15 min','MM1','Wq','15 min'],
+ ['rho=80%','MM1','rho','80'],
+ ['Lq=3','MM1','Lq','3'],
+ ['p0=20%','MM1','p0','20'],
+ ['lambda','MM1','lambda','Taxa de chegada'],
+ ['mu','MM1','mu','Taxa de atendimento'],
+ ['tmc','MM1','lambda','entre chegadas'],
+ ['tms','MM1','mu','atendimento'],
+ ['s','MMs','s','servidores'],
+ ['K','MM1K','cap','Capacidade'],
+ ['N','MM1N','cap','População'],
+ ['cv','MG1','mg-service','Variabilidade'],
+ ['p0','MM1','output','P₀'],
+ ['aguarde na fila máximo 0,8h','MM1','Wq','0,8 h'],
+ ['espera na fila no máximo 0,8h','MM1','Wq','Meta de espera'],
+ ['A cooperativa acha aceitável que um caminhão aguarde na fila sua vez de descarregar no máximo 0,8h.','MM1','Wq','0,8 h'],
+ ['o número de caminhões na fila','MM1','output','Lq'],
+ ['o número de caminhões no sistema','MM1','output','incluindo fila e atendimento'],
+ ['o tempo médio de espera na fila','MM1','output','Wq'],
+ ['o tempo médio de espera no sistema','MM1','output','fila mais atendimento'],
+ ['quantidade de caminhões aguardando','MMs','output','Lq'],
+ ['Calcular a probabilidade de que o número de clientes no sistema seja inferior a 6','MM1','count-limit','digite 6'],
+ ['Probabilidade do número de clientes no sistema ser inferior a 6','MMs','count-limit','conta de 0 até 5'],
+ ['Probabilidade de menos de 6 clientes na fila','MMs','count-limit','Somente aguardando'],
+ ['Probabilidade de no máximo 6 clientes no sistema','MM1','count-limit','No máximo (≤)'],
+ ['probabilidade de ocorrer 10 chegadas por hora','MM1','poisson-n','digite 10'],
+ ['Qual a probabilidade de que ocorram 12 atendimentos por hora?','MM1','poisson-n','Atendimentos potenciais por servidor'],
+ ['Qual a probabilidade de haver 10 clientes no sistema?','MM1','query-n','Número de clientes no sistema'],
+ ['Probabilidade de 10 chegadas em uma hora','MMs','poisson-n','60 se for Minuto'],
+ ['Probabilidade de 12 atendimentos por hora','MG1','model-choices','disponível'],
+ ['w>30','MM1','limit','Digite 30'],
+ ['wq>15','MM1','limit','P(Wq > t)'],
+ ['P(W > 30)','MMs','limit','P(W > t)'],
+ ['WQ > 15 minutos','MMs','limit','somente a espera'],
+ ['W <= 30','MM1','limit','1 menos'],
+ ['wq>15','MG1','model-choices','não oferece'],
  ['uma fila e um canal','MM1','model-choices','não significa um servidor'],
  ['uma fila e um canal','MM1','model-choices','s = 1'],
  ['Uma fila e dois canais','MMs','s','s = 2'],
@@ -37,4 +95,27 @@ const cases=[
 for(const [q,model,target,content] of cases){const found=locate(q,model);assert.ok(found.some(x=>x.target===target&&(x.title+' '+x.description).includes(content)),JSON.stringify({q,found}));checks++;}
 for(const q of ['', '  ','Qual é o significado da vida?','<script>alert(1)</script>']){assert.deepEqual(locate(q,'MM1'),[]);checks++;}
 assert.ok(!locate('atendimento de 15 minutos','MM1').some(c=>c.symbol==='W'));checks++;
+for(const q of ['w>30','wq>15']){const found=locate(q,'MM1');assert.equal(found.length,1);assert.ok(found[0].description.includes('não informa a unidade'));checks++;}
+for(const q of ['Probabilidade de ocorrer 10 chegadas por hora','Probabilidade de que ocorram 12 atendimentos por hora']){const found=locate(q,'MM1');assert.equal(found.length,1);assert.equal(found[0].target,'poisson-n');checks++;}
+const goalText='Uma cooperativa prevê crescimento na chegada de caminhões. A cooperativa acha aceitável que um caminhão aguarde na fila sua vez de descarregar no máximo 0,8h. Como a equipe de descarga tem condições de descarregar cinco caminhões por hora em média, deseja-se saber:';
+const goalData=require('./dist/statement-data').extract(goalText,'MM1');
+const typoData=require('./dist/statement-data').extract('Descaregar cinco caminhoes por hora em media.','MM1');
+assert.ok(typoData.suggestions.some(c=>c.field==='mu'&&c.value===5));checks++;
+const normalize=require('./dist/statement-text').normalize;
+for(const phrase of ['probabilidade do sistema ter mais que dois clientes no sistema','A probabilidade de ter mais do que dois clientes no sistema','probabilidade de mais de 2 clientes no sistema']){
+ const item=locate(phrase,'MM1').find(c=>c.target==='count-limit');
+ assert.deepEqual(item.fields,{'count-scope':'system','count-relation':'gt','count-limit':'2'});checks++;
+}
+for(const [phrase,relation,n] of [['menos do que três clientes na fila','lt','3'],['no máximo cinco clientes no sistema','le','5'],['pelo menos dois clientes no sistema','ge','2']]){
+ const item=locate(phrase,'MM1').find(c=>c.target==='count-limit');assert.equal(item.fields['count-relation'],relation);assert.equal(item.fields['count-limit'],n);checks++;
+}
+const multiple=locate('numero médio de clientes no sistema\nnumero médio de clientes na fila','MM1');
+assert.deepEqual(multiple.map(c=>c.symbol),['L','Lq']);checks++;
+assert.deepEqual(locate('W\r\nWq\r\nL\r\nLq','MM1').map(c=>c.symbol),['W','Wq','L','Lq']);checks++;
+assert.equal(locate('Wq\nWq','MM1').length,1);checks++;
+assert.deepEqual(locate('w>30 min\nwq>15 min','MM1').map(c=>c.target),['limit','limit']);checks++;
+assert.equal(normalize('Wq>15 min; rho=80%; 0,8h; 0.8; lambda1'), 'wq>15 min; rho=80%; 0,8h; 0.8; lambda1');checks++;
+assert.ok(goalData.suggestions.some(c=>c.field==='mu'&&c.value===5));
+assert.ok(!goalData.suggestions.some(c=>c.field==='lambda'||c.field==='Wq'));
+assert.ok(goalData.warnings.some(w=>w.includes('Meta de espera: 0,8 hora')));checks+=3;
 console.log(`${checks} perguntas e casos de orientação conferidos.`);

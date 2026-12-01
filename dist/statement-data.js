@@ -1,7 +1,7 @@
 /* Conservative, local extraction of explicit queueing inputs from Portuguese statements. */
 (function(root){
  const seconds={hora:3600,minuto:60,segundo:1,dia:86400,mes:2592000};
- const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+ const norm=(root.StatementText||(typeof require==='function'?require('./statement-text'):null)).normalize;
  const words={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,quinze:15,vinte:20};
  const numeric='(?:\\d+(?:[.,]\\d+)?(?:\\s*\\/\\s*\\d+(?:[.,]\\d+)?)?|'+Object.keys(words).join('|')+')';
  const unitPattern='(segundos?|minutos?|horas?|dias?|meses|mes|h|min|s)\\b';
@@ -28,6 +28,8 @@
   };
   const matches=(pattern,fn)=>{for(const m of q.matchAll(new RegExp(pattern,'g')))fn(m);};
   const rate=(field,value,u,source,explanation)=>add(field,value*seconds[outputUnit]/seconds[u],outputUnit,explanation||`${format(value)} por ${u} = ${format(value*seconds[outputUnit]/seconds[u])} por ${outputUnit}.`,source);
+  const waitGoal=q.match(new RegExp('(?:(?:aceitavel|deseja|pretende|meta)[^.;!?]{0,150})?(?:aguard|esper)[^.;!?]{0,100}(?:no maximo|maximo|ate)\\s*('+numeric+')\\s*'+unitPattern));
+  if(waitGoal)warnings.push('Meta de espera: '+format(amount(waitGoal[1]))+' '+unit(waitGoal[2])+'. Se o exercício limita a espera MÉDIA, use esse valor em Espera média na fila · Wq para calcular o cenário no limite. Se pede a chance de exceder esse tempo, use o campo Tempo em Probabilidades de exceder um limite. Uma média não garante um máximo para cada cliente.');
   const inverse=(field,value,u,source)=>{if(value<=0)return;rate(field,1/value,u,source,`Tempo médio de ${format(value)} ${u}${value===1?'':'s'}: ${field==='lambda'?'λ':'μ'} = 1/tempo = ${format(seconds[outputUnit]/(value*seconds[u]))} por ${outputUnit}.`);};
   // Structural quantities are accepted only with explicit system nouns, never from a probability threshold.
   matches('('+numeric+')\\s+(?:servidor(?:es)?|atendentes?|caixas?|barbeiros?|medicos?|tecnicos?|pistas?|terminais?|(?:canal|canais))(?![a-z])',m=>{if(!/\bmais\b|adicion/.test(q.slice(Math.max(0,m.index-20),m.index)))add('s',amount(m[1]),null,`${m[0]} → número de servidores s = ${format(amount(m[1]))}.`,m[0]);});

@@ -12,6 +12,11 @@ for(const model of ['MM1','MMs','MM1K','MMsK','MM1N','MMsN','MG1']){
 }
 for(const known of [{lambda:3,mu:4,Wq:.75},{lambda:3,mu:4,sd:.25},{lambda:3,mu:4,variance:.0625},{lambda:3,mu:4,second:.125},{lambda:3,Wq:.75,sd:.25},{lambda:3,W:1,variance:.0625},{mu:4,Wq:.75,sd:.25},{lambda:3,Wq:.75,second:.125}]){const r=solve({model:'MG1'},known);assert.equal(r.kind,'complete');near(r.result.cv,1);}
 const noCV=solve({model:'MG1'},{lambda:3,mu:4});assert.equal(noCV.kind,'partial');assert.equal(noCV.values.cv,undefined);
+const singleK=solve({model:'MMsK',s:1,K:5},{lambda:3,mu:4});
+const referenceK=solve({model:'MM1K',K:5},{lambda:3,mu:4});
+assert.equal(singleK.kind,'complete');
+for(const key of ['L','Lq','W','Wq','p0','block'])near(singleK.result[key],referenceK.result[key]);
+assert.throws(()=>solve({model:'MMsK',s:0,K:5},{lambda:3,mu:4}),/servidores/);checks++;
 const deterministic=solve({model:'MG1'},{lambda:3,mu:4,cv:0});near(deterministic.result.Lq,1.125);
 assert.equal(solve({model:'MM1'},{lambda:3}).kind,'partial');
 assert.equal(solve({model:'MM1K',K:1},{mu:4,W:.25}).kind,'partial');

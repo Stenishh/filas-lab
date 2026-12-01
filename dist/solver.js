@@ -6,7 +6,8 @@ function enrich(r,cv){return {...r,load:r.lambda/r.mu,U:1-r.p0,cv,sd:cv/r.mu,var
 function solve(config,observed){
  const k={...observed}, supplied={...observed},steps=[];
  const multi=config.model.includes('s'), finite=/[KN]$/.test(config.model), mg=config.model==='MG1',s=multi?config.s:1;
- if(multi&&(!Number.isInteger(s)||s<2||s>1000))throw Error('Informe o número de servidores s, um inteiro de 2 a 1.000.');
+ const minServers=config.model==='MMsK'?1:2;
+ if(multi&&(!Number.isInteger(s)||s<minServers||s>1000))throw Error('Informe o número de servidores s, um inteiro de '+minServers+' a 1.000.');
  if(finite){let cap=config.model.endsWith('K')?config.K:config.N;if(!Number.isInteger(cap)||cap<1||cap>10000)throw Error('Informe '+(config.model.endsWith('K')?'a capacidade total K':'a população N')+', um inteiro de 1 a 10.000.');}
  for(const [key,n] of Object.entries(k)){
  if(!Number.isFinite(n)||n<0)throw Error('O campo '+(names[key]||key)+' deve ser um número não negativo.');

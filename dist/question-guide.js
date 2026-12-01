@@ -1,37 +1,93 @@
 /* Local statement guidance; only explicit user actions apply suggested values. */
 (function(root){
- const normalize=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+ const normalize=(root.StatementText||(typeof require==='function'?require('./statement-text'):null)).normalize;
  function locate(text,model){
-  const q=normalize(text),items=[];
+  const lines=String(text).split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  if(lines.length>1)return lines.flatMap(line=>locate(line,model)).filter((item,index,all)=>all.findIndex(other=>other.title===item.title&&other.description===item.description&&other.target===item.target&&other.symbol===item.symbol)===index);
+  let q=normalize(text);const items=[];
+  const writtenNumbers={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20};
+  q=q.replace(/\b(mais|menos)\s+do\s+que\b/g,'$1 que')
+   .replace(/\b(mais (?:de|que)|menos (?:de|que)|maior (?:do )?que|menor (?:do )?que|superior a|inferior a|no maximo|no minimo|pelo menos|ate|exatamente)\s+([a-z]+)\b/g,(match,relation,word)=>writtenNumbers[word]===undefined?match:relation+' '+writtenNumbers[word]);
+  // Expand short requests into the same paths used by complete questions.
+  const aliases={l:'numero medio de clientes no sistema',lq:'numero medio de clientes na fila',w:'tempo medio no sistema',wq:'tempo medio na fila',rho:'ocupacao',p0:'probabilidade de sistema vazio',cv:'coeficiente de variacao',s:'numero de servidores',k:'capacidade total',n:'populacao finita',tmc:'tempo medio entre chegadas',tms:'tempo medio de atendimento',lambda:'taxa de chegada',mu:'taxa de atendimento'};
+  if(aliases[q])q=aliases[q];
+  q=q.replace(/^prob\.?\s+/, 'probabilidade ')
+   .replace(/^qtd\.?\s+/, 'quantidade de ')
+   .replace(/^tempo\s+fila\b/, 'tempo medio na fila')
+   .replace(/^tempo\s+sistema\b/, 'tempo medio no sistema')
+   .replace(/^espera\s+fila\b/, 'espera na fila')
+   .replace(/^espera\s+sistema\b/, 'tempo medio no sistema')
+   .replace(/^chegadas?\s+(\d)/, 'taxa de chegada $1')
+   .replace(/^atendimentos?\s+(\d)/, 'taxa de atendimento $1')
+   .replace(/^clientes\s+(fila|sistema)$/, (_,scope)=>'numero medio de clientes '+(scope==='fila'?'na fila':'no sistema'))
+   .replace(/\b(fila|sistema)\s*(<=|>=|<|>|=)\s*(\d+)/g,(_,scope,op,n)=>'clientes '+(scope==='fila'?'na fila':'no sistema')+' '+({'<':'menos de','>':'mais de','<=':'no maximo','>=':'pelo menos','=':'exatamente'}[op])+' '+n)
+   .replace(/\bn\s*(<=|>=|<|>|=)\s*(\d+)/g,(_,op,n)=>'clientes no sistema '+({'<':'menos de','>':'mais de','<=':'no maximo','>=':'pelo menos','=':'exatamente'}[op])+' '+n);
   if(!q)return [];
   const add=(title,description,target,symbol)=>items.push({title,description,target,symbol});
-  const probability=/probabilidade|chance|proporcao|porcentagem|percentual|p\s*\(/.test(q);
+  const knownShort=q.match(/^(lq?|wq?|rho|p0|ρ)\s*(?:=|:)\s*(\d+(?:[.,]\d+)?)(?:\s*(%|h|min|s|dias?|horas?|minutos?|segundos?))?$/);
+  if(knownShort){
+   const key={l:'L',lq:'Lq',w:'W',wq:'Wq',rho:'rho','ρ':'rho',p0:'p0'}[knownShort[1]];
+   const name={L:'Clientes no sistema',Lq:'Clientes aguardando na fila',W:'Tempo médio no sistema',Wq:'Espera média na fila',rho:'Ocupação média por servidor',p0:'Probabilidade de sistema vazio'}[key];
+   add('Medida conhecida — '+name,`Abra Informar medidas conhecidas da fila → ${name}. Informe ${knownShort[2]}${knownShort[3]?' '+knownShort[3]:''}. Para tempos, confira e selecione a unidade; para ocupação e probabilidades, o campo usa porcentagem (0,8 como fração equivale a 80%).`,model==='PRIORITY'?'results-title':key);
+   return items;
+  }
+  if(/capacidade|^k\s*[=:]/.test(q))add('Capacidade total — K','Nos modelos com K, preencha Capacidade total: clientes na fila mais clientes em atendimento. Não use apenas o número de lugares de espera.',model?.endsWith('K')?'cap':'model-choices');
+  if(/populacao|^n\s*[=:]/.test(q))add('População finita — N','Nos modelos com N, preencha População com o total de fontes, incluindo as que estão operando e as que estão no sistema.',model?.endsWith('N')?'cap':'model-choices');
+  const waitGoal=/(?:(?:aceitavel|deseja|pretende|meta)[^.;!?]{0,150})?(?:aguard|esper)[^.;!?]{0,100}(?:no maximo|maximo|ate)\s*(\d+(?:[.,]\d+)?)(?![\d.,])\s*(h\b|horas?\b|minutos?\b|min\b|dias?\b|segundos?\b|s\b)?/.exec(q);
+  if(waitGoal)add('Meta de espera na fila',`O limite aceitável é ${waitGoal[1]}${waitGoal[2]?' '+waitGoal[2]:''}. ${!waitGoal[2]?'O trecho não informa a unidade: confira se é hora, minuto, segundo ou dia antes de preencher. ':''}Se a pergunta limita a espera média, abra Informar medidas conhecidas da fila → Espera média na fila · Wq e informe esse tempo com a unidade correspondente. Isso calcula o cenário na fronteira da meta; não é uma espera já observada. Se pede probabilidade de ultrapassar o limite, use Probabilidades de exceder um limite → Tempo. Uma espera média não garante que cada cliente espere no máximo esse tempo. Confira o restante do “deseja-se saber” e as hipóteses do modelo.`,model==='PRIORITY'?'results-title':'Wq');
+  const comparisonTime=q.match(/\bw(q)?\s*(>=|<=|>|<|≥|≤)\s*(\d+(?:[.,]\d+)?)/);
+  const probability=Boolean(comparisonTime)||/probabilidade|chance|proporcao|porcentagem|percentual|p\s*\(/.test(q);
+  const eventCount=q.match(/\b(\d+)\s+(chegadas?|atendimentos?)\b/);
+  const interval=/\b(?:por|em|durante|a cada)\s+(?:(?:uma?|\d+(?:[.,]\d+)?)\s+)?(?:horas?|minutos?|segundos?|dias?)\b/.test(q);
+  if(probability&&eventCount&&interval){
+   if(!['MM1','MMs'].includes(model))add('Contagem de eventos em um intervalo','A consulta Contagens de Poisson em um intervalo está disponível nesta calculadora em M/M/1 e M/M/s. Confira as hipóteses do exercício antes de escolher outro modelo.','model-choices');
+   else {
+    const service=eventCount[2].startsWith('atendimento');
+    add('Contagens de Poisson em um intervalo',`Resultados → Contagens de Poisson em um intervalo. Em Evento, escolha ${service?'Atendimentos potenciais por servidor':'Chegadas'}. Em Quantidade exata de eventos, digite ${eventCount[1]}. Em Duração, informe o intervalo na unidade exibida: “por hora” significa um intervalo de 1 hora (1 se a unidade for Hora; 60 se for Minuto). Para outro intervalo, converta para a unidade exibida. ${service?'Atendimentos potenciais pressupõem um servidor ocupado durante todo o intervalo; se o exercício pede saídas reais, essa consulta não é equivalente.':'A quantidade pedida é uma contagem aleatória no intervalo; mantenha a taxa média λ do enunciado.'} Não use Tenho uma contagem em um intervalo para essa pergunta: essa entrada serve para informar dados observados e inferir taxas.`, 'poisson-n');
+   }
+   return items;
+  }
   const queue=!/no sistema|no salao|no hospital|permanen|incluindo atendimento/.test(q)&&/fila|aguard|espera|wq|antes d[eo] atendimento|antes de ser atendid|para ser atendid|ate ser atendid/.test(q);
   const time=/tempo|demor|esperar|espera|permanen|minut|hora|segund|wq?\b/.test(q);
   const count=/client|pesso|caminh|avia|avio|pacient|taref|ligac|chamad|carro|trem|trens|maquin|robo|motor|numero|quantidade/.test(q);
   const bound=/mais (?:de|que)|maior (?:do )?que|superior|exced|ultrapass|menos (?:de|que)|menor (?:do )?que|inferior|no maximo|no minimo|pelo menos|ate\s+\d|exatamente/.test(q);
-  const symbolicTime=/p\s*\(\s*wq?\b/.test(q);
+  const symbolicTime=Boolean(comparisonTime)||/p\s*\(\s*wq?\b/.test(q);
   if(probability&&time&&(!count||/tempo|minut|hora|segund/.test(q))&&(bound||symbolicTime)){
    if(!['MM1','MMs'].includes(model))add('Probabilidade de tempo','Essa consulta de tempo está disponível em M/M/1 e M/M/s. Escolha um desses modelos somente se ele corresponder ao enunciado. Nos demais modelos, a calculadora não oferece essa distribuição.','model-choices');
    else {
-    const upper=/menos|menor|inferior|no maximo|ate\s+\d/.test(q);
-    add('Probabilidades de exceder um limite',`Campo: Tempo. Informe o limite e selecione a unidade (Minuto ou Hora). ${queue||/wq/.test(q)?'Resultado: Espera acima do limite — P(Wq > t).':'Resultado: Tempo no sistema acima do limite — P(W > t), que inclui fila e atendimento.'}${upper?' Para a probabilidade de ficar até esse tempo, use 1 menos a probabilidade de exceder o limite.':''}`,'limit');
+    const upper=Boolean(comparisonTime&&/^(?:<|≤)/.test(comparisonTime[2]))||/menos|menor|inferior|no maximo|ate\s+\d/.test(q);
+    add('Probabilidades de exceder um limite',`Campo: Tempo. ${comparisonTime?'Digite '+comparisonTime[3]+' como limite. ':''}Informe o limite e selecione a unidade (Minuto ou Hora). ${comparisonTime&&!/minut|hora|segund|dia/.test(q)?'O trecho não informa a unidade; confira no enunciado antes de preencher. ':''}${comparisonTime?comparisonTime[1]?'Wq é somente a espera na fila. ':'W é o tempo total no sistema: espera mais atendimento. ':''}${queue||/wq/.test(q)?'Resultado: Espera acima do limite — P(Wq > t).':'Resultado: Tempo no sistema acima do limite — P(W > t), que inclui fila e atendimento.'}${upper?' Para a probabilidade de ficar até esse tempo, use 1 menos a probabilidade de exceder o limite.':''}`,'limit');
    }
   }
   if(count&&(bound||(probability&&/\d/.test(q)))&&!/tempo|minut|hora|segund/.test(q)){
    if(['MG1','PRIORITY'].includes(model))add('Probabilidade de quantidade','A calculadora não oferece distribuição de quantidade neste modelo. Médias e variâncias não bastam para determinar todas essas probabilidades.','results-title');
    else {
     const comparison=/no maximo|ate\s+\d/.test(q)?'No máximo (≤)':/pelo menos|no minimo/.test(q)?'Pelo menos (≥)':/menos|menor|inferior/.test(q)?'Menos de (<)':/mais (?:de|que)|maior|superior|exced/.test(q)?'Mais de (>)':'Exatamente (=)';
+    const threshold=q.match(/(?:inferior(?:es)?\s+a|menor(?:es)?\s+(?:do\s+)?que|menos\s+(?:de|que)|superior(?:es)?\s+a|maior(?:es)?\s+(?:do\s+)?que|mais\s+(?:de|que)|no maximo|no minimo|pelo menos|ate|exatamente)\s*(\d+)\b/);
+    const limitHint=threshold?` Em Quantidade de clientes, digite ${threshold[1]}.${comparison==='Menos de (<)'?` “Inferior a ${threshold[1]}” exclui ${threshold[1]}: conta de 0 até ${Number(threshold[1])-1}.`:''}`:'';
     if(comparison==='Exatamente (=)'&&!queue)add('Consultar probabilidade P(n)','Campo: Número de clientes no sistema · n. Informe o número do enunciado. O resultado é a probabilidade de haver exatamente esse número de clientes no sistema.','query-n');
-    else add('Comparar quantidade de clientes',`Resultados → Comparar quantidade de clientes. Em Onde contar, escolha ${queue?'“Somente aguardando na fila”':'“No sistema (fila e atendimento)”'}. Em Comparação, escolha “${comparison}” e informe o número do enunciado. “Mais de 3” inclui 4, 5…; “no máximo 3” inclui 0, 1, 2 e 3.`,'count-limit');
+    else add('Comparar quantidade de clientes',`Resultados → Comparar quantidade de clientes. Em Onde contar, escolha ${queue?'“Somente aguardando na fila”':'“No sistema (fila e atendimento)”'}. Em Comparação, escolha “${comparison}” e informe o número do enunciado.${limitHint} “Mais de 3” inclui 4, 5…; “no máximo 3” inclui 0, 1, 2 e 3.`,'count-limit');
+    if(items[items.length-1]?.target==='count-limit')items[items.length-1].fields={
+     'count-scope':queue?'queue':'system',
+     'count-relation':{'No máximo (≤)':'le','Pelo menos (≥)':'ge','Menos de (<)':'lt','Mais de (>)':'gt','Exatamente (=)':'eq'}[comparison],
+     ...(threshold?{'count-limit':threshold[1]}:{})
+    };
    }
   }
-  if(probability&&queue&&!bound&&!/minut|hora|segund/.test(q))add('Probabilidade de esperar ao chegar',model==='PRIORITY'?'A calculadora não oferece a probabilidade de esperar por classe; ela mostra tempos médios.':'Resultados → Taxas, ocupação e outras medidas → Chance de esperar ao entrar. Se a pergunta pede não esperar, use 1 menos essa probabilidade.','output',model==='PRIORITY'?undefined:'Pespera');
+  if(probability&&queue&&!bound&&!symbolicTime&&!/minut|hora|segund/.test(q))add('Probabilidade de esperar ao chegar',model==='PRIORITY'?'A calculadora não oferece a probabilidade de esperar por classe; ela mostra tempos médios.':'Resultados → Taxas, ocupação e outras medidas → Chance de esperar ao entrar. Se a pergunta pede não esperar, use 1 menos essa probabilidade.','output',model==='PRIORITY'?undefined:'Pespera');
   if(probability&&/vazio|ocios|ninguem no sistema|nenhum cliente no sistema/.test(q))add('Sistema vazio — P₀','Resultados → Taxas, ocupação e outras medidas → Sistema vazio. Com vários servidores, P₀ é a chance de todos estarem ociosos; não é a ociosidade média de cada servidor.','output','P₀');
   if(/ninguem (?:esta )?(?:esperando|aguardando)|nenhum cliente (?:na fila|esperando)|fila vazia/.test(q))add('Nenhum cliente esperando',['MG1','PRIORITY'].includes(model)?'A consulta de distribuição de quantidade não está disponível neste modelo. Fila vazia não é a mesma coisa que sistema vazio.':'Use Comparar quantidade de clientes → Somente aguardando na fila → Exatamente (=) → 0. Fila vazia pode ter clientes em atendimento; não é a mesma coisa que sistema vazio.', ['MG1','PRIORITY'].includes(model)?'results-title':'count-limit');
   if(/ocupac|ocupado|ociosidade|ocioso|utilizacao/.test(q)&&!/vazio/.test(q)){
    const known=/(?:ocupac|utilizacao)[^.;!?]{0,45}\d/.test(q)&&!/qual|calcule|determine|encontre/.test(q);
-   add('Ocupação e ociosidade',`Taxa de ocupação costuma indicar a fração do tempo em que um servidor está ocupado. ${model==='PRIORITY'?'Em Prioridades, informe as taxas de cada classe; a ocupação é calculada nos resultados.':'Se o enunciado fornece a ocupação, abra Informar medidas conhecidas da fila → Ocupação média por servidor e digite a porcentagem: 80% → 80; uma fração 0,8 → 80. Se pede para calcular, consulte Resultados → Taxas, ocupação e outras medidas → Ocupação média por servidor.'} Com um canal e sem perdas, ocupação = λ/μ; com s canais e sem perdas, λ/(sμ). Em sistemas finitos, usa-se a chegada efetiva λef. “Sistema ocupado” é outra medida: chance de pelo menos um servidor ocupado, U = 1 − P₀. Com vários canais, confira qual definição o enunciado pede. Ociosidade média por servidor = 1 menos a ocupação.`,known&&model!=='PRIORITY'?'rho':'output',known&&model!=='PRIORITY'?undefined:model==='PRIORITY'?'ρ':'λef/(sμ)');
+   const sections=[
+    {label:'Se o enunciado fornece o valor',text:model==='PRIORITY'?'Informe as taxas de cada classe. A ocupação é calculada nos resultados.':'Informar medidas conhecidas da fila → Ocupação média por servidor. Digite em %: 80% → 80; fração 0,8 → 80.'},
+    {label:'Se pede para calcular / ver o resultado',text:'Preencha os dados do modelo. Consulte Resultados → Taxas, ocupação e outras medidas → Ocupação média por servidor.'},
+    {label:'Se pede “sistema ocupado”',text:'Consulte Sistema ocupado (U = 1 − P₀). É a chance de pelo menos um servidor ocupado.'},
+    {label:'Se pede ociosidade',text:'Ociosidade por servidor = 1 − ocupação. Ex.: 80% ocupado → 20% ocioso.'},
+    {label:'Fórmula da ocupação',text:'Sem perdas: λ/μ com um canal; λ/(sμ) com vários. Em sistemas finitos, use λef no lugar de λ.'}
+   ];
+   add('Ocupação e ociosidade',sections.map(s=>s.label+': '+s.text).join('\n'),known&&model!=='PRIORITY'?'rho':'output',known&&model!=='PRIORITY'?undefined:model==='PRIORITY'?'ρ':'λef/(sμ)');
+   items[items.length-1].sections=sections;
   }
   if(/bloque|recus|rejeit|sinal de ocupado|sistema cheio|lotad/.test(q))add('Bloqueio e chegadas recusadas','Nos modelos com K: Resultados → Taxas, ocupação e outras medidas → Probabilidade de bloqueio. K inclui quem está em atendimento. Para recusas por hora, use a taxa de chegadas recusadas.','output','Pbloqueio');
   if(!probability&&time&&!/tempo medio (?:entre chegadas|de atendimento)|taxa/.test(q)&&!(!queue&&/atendimento|servico|reparo|entre chegadas/.test(q))){
@@ -39,7 +95,8 @@
    add(key==='Wq'?'Espera média na fila — Wq':'Tempo médio no sistema — W',`Resultados → ${key==='Wq'?'Tempo na fila: antes de começar o atendimento.':'Tempo no sistema: fila mais atendimento.'}${model==='PRIORITY'?' Procure o quadro da classe pedida.':''}`,'output',key);
   }
   if(/em operacao|operacionais|disponibilidade/.test(q)&&model&&model.endsWith('N'))add('População e disponibilidade','Resultados → População e disponibilidade. “Em operação” é N − L. “Disponibilidade individual” é (N − L)/N.','output',/disponibilidade/.test(q)?'A':'N − L');
-  if(!probability&&count&&/medio|media/.test(q)&&!/em operacao|operacionais|disponibilidade|tempo|taxa|minut|hora|segund/.test(q))add(queue?'Clientes médios na fila — Lq':'Clientes médios no sistema — L',`Resultados → ${queue?'Na fila (Lq)':'No sistema (L)'}.${model==='PRIORITY'?' Veja a classe solicitada; com interrupção, L e Lq seguem a taxa acumulada dos slides.':''}`,'output',queue?'Lq':'L');
+  const meanCount=/medio|media/.test(q)||(/numero|quantidade/.test(q)&&/na fila|no sistema|aguardando/.test(q)&&!bound&&!/\d/.test(q));
+  if(!probability&&count&&meanCount&&!/em operacao|operacionais|disponibilidade|tempo|taxa|minut|hora|segund/.test(q))add(queue?'Clientes médios na fila — Lq':'Clientes médios no sistema — L',`Resultados → ${queue?'Na fila (Lq): quantidade média aguardando, sem contar quem está em atendimento.':'No sistema (L): quantidade média total, incluindo fila e atendimento.'} Caminhões, pessoas e máquinas são os clientes do modelo. ${!/medio|media/.test(q)?'Interpretei “número” como quantidade média; para uma probabilidade, informe também a condição, como “exatamente 3” ou “menos de 6”. ':''}${model==='PRIORITY'?'Veja a classe solicitada; com interrupção, L e Lq seguem a taxa acumulada dos slides.':''}`,'output',queue?'Lq':'L');
   if(/taxa de chegada|lambda|λ|tempo medio entre chegadas/.test(q))add('Taxa de chegada — λ','Preencha Taxa de chegada ou Tempo médio entre chegadas, em Chegadas e atendimento. Escolha a unidade correspondente. Em população finita N, a taxa é por máquina em operação; em prioridades, informe a chegada de cada classe.',model==='PRIORITY'?'pr-lambda-0':'lambda');
   if(/taxa de atendimento|\bmi\b|\bmu\b|μ|tempo medio de atendimento|tempo de servico|^(?:atendimento|servico|reparo) (?:de|em|:) /.test(q))add('Taxa de atendimento — μ','Preencha Taxa de atendimento por servidor ou Tempo médio de atendimento. μ é a capacidade de um servidor, não a soma dos canais. Escolha a unidade do enunciado.',model==='PRIORITY'?'pr-service':'mu');
   if(/\bfila(?:s)?\b/.test(q)&&!/tempo|espera media|numero medio|probabilidade|chance/.test(q))add('Fila: clientes aguardando','Fila é o grupo de clientes que espera atendimento. “Uma fila” significa uma linha de espera; não significa um servidor nem um cliente. Não preencha s, Lq ou K com 1 por esse motivo. Lq é a quantidade média de clientes esperando; K é a capacidade total, quando informada. Uma fila pode alimentar um ou vários canais.','model-choices');
@@ -60,6 +117,10 @@
   if(item.target==='model-choices'&&document.getElementById('choose-page').hidden){location.hash='#/';notice.textContent='Escolha o modelo que corresponde às hipóteses do enunciado.';return;}
   if(item.symbol){const labels=[...document.querySelectorAll('#output .measure-label>span')];const match=labels.find(el=>el.textContent===item.symbol);if(match)target=match.closest('.main-measure');else target=null;}
   if(!target||target.closest('[hidden]')){notice.textContent='Escolha o modelo e preencha os dados conhecidos para gerar os resultados. Depois, use este botão novamente.';return;}
+  if(item.fields){
+   for(const [id,value] of Object.entries(item.fields)){const field=document.getElementById(id);if(field)field.value=value;}
+   target.dispatchEvent(new Event('input',{bubbles:true}));
+  }
   for(let el=target.parentElement;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
   if(!target.matches('input,select,button,a,summary'))target.tabIndex=-1;
   target.scrollIntoView({block:'center',behavior:'auto'});target.focus({preventScroll:true});notice.textContent='';
@@ -134,10 +195,18 @@
   if(!text.trim()){notice.textContent='Digite a pergunta que você quer localizar.';return;}
   renderModel(text,model);
   const dataCount=renderData(text,model);
-  const question=text.match(/(?:qual|quais|calcule|determine|pede-se|encontre)[\s\S]*$/i);
+  const question=/\r?\n/.test(text)?null:text.match(/(?:qual|quais|calcule|determine|pede-se|encontre)[\s\S]*$/i);
   const answers=locate(question?question[0]:text,model);
   if(!answers.length&&!dataCount){notice.textContent='Não identifiquei uma medida com segurança. Tente uma pergunta por vez, como “tempo médio na fila”, “probabilidade de mais de 3 clientes” ou “probabilidade de esperar mais de 12 minutos”.';return;}
-  answers.forEach(item=>{const entry=document.createElement('li'),title=document.createElement('strong'),description=document.createElement('p'),button=document.createElement('button');title.textContent='Use: '+item.title;description.textContent=item.description;button.type='button';button.className='quiet';button.textContent='Ir até essa parte';button.addEventListener('click',()=>go(item));entry.append(title,description,button);results.append(entry);});
+  answers.forEach(item=>{
+   const entry=document.createElement('li'),title=document.createElement('strong'),button=document.createElement('button');
+   title.textContent='Use: '+item.title;entry.append(title);
+   if(item.sections)for(const section of item.sections){
+    const p=document.createElement('p'),label=document.createElement('strong');label.textContent=section.label;
+    p.append(label,document.createElement('br'),document.createTextNode(section.text));entry.append(p);
+   }else{const p=document.createElement('p');p.textContent=item.description;entry.append(p);}
+   button.type='button';button.className='quiet';button.textContent='Ir até essa parte';button.addEventListener('click',()=>go(item));entry.append(button);results.append(entry);
+  });
  });
  window.addEventListener('hashchange',()=>{results.replaceChildren();dataResults.replaceChildren();document.getElementById('statement-model-results').replaceChildren();notice.textContent='';if(pendingModelText!==null){document.getElementById('question-text').value=pendingModelText;pendingModelText=null;document.querySelector('.question-guide').open=true;form.requestSubmit();}});
  document.getElementById('question-text').addEventListener('input',()=>{dataResults.replaceChildren();results.replaceChildren();document.getElementById('statement-model-results').replaceChildren();notice.textContent='';});
